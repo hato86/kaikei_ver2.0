@@ -6,6 +6,7 @@ import { PRODUCTS } from '../../public/js/menu.js';
 import {
   buildOrderItems, orderTotal, orderUsage, checkPayment,
   allocateTicket, businessDay, stockStatus, cookingSummary, kitchenLine,
+  parseTicketParam, callView, boardColumns,
 } from '../../public/js/logic.js';
 
 test('金額と消費量: ポテト2 + セット1', () => {
@@ -118,4 +119,45 @@ test('厨房の1行: 単品は量、セットは中身', () => {
   assert.equal(kitchenLine(potato), 'ポテト × 2（130g）');
   assert.equal(kitchenLine(nugget), 'チキンナゲット × 1（5個）');
   assert.equal(kitchenLine(set), 'セット × 3（ポテト90g＋ナゲット3個）');
+});
+
+test('URL の札番号: 1〜999 の整数だけ受け付ける', () => {
+  assert.equal(parseTicketParam('23'), 23);
+  assert.equal(parseTicketParam('1'), 1);
+  assert.equal(parseTicketParam('999'), 999);
+  assert.equal(parseTicketParam('023'), 23);
+  for (const bad of ['0', '000', '-1', '1.5', 'abc', '', '1000', ' 2', null, undefined]) {
+    assert.equal(parseTicketParam(bad), null, `${bad}`);
+  }
+});
+
+test('お客さんページの表示: 最初に開いたとき', () => {
+  assert.deepEqual(callView(null, null), { view: 'idle', seen: null }); // 札のデータが無い
+  assert.deepEqual(callView({ status: 'free', issuedAt: 100 }, null), { view: 'idle', seen: null });
+  assert.deepEqual(callView({ status: 'cooking', issuedAt: 100 }, null), { view: 'cooking', seen: 100 });
+  assert.deepEqual(callView({ status: 'ready', issuedAt: 100 }, null), { view: 'ready', seen: 100 });
+});
+
+test('お客さんページの表示: 同じ札を見続けている間', () => {
+  assert.deepEqual(callView({ status: 'cooking', issuedAt: 100 }, 100), { view: 'cooking', seen: 100 });
+  assert.deepEqual(callView({ status: 'ready', issuedAt: 100 }, 100), { view: 'ready', seen: 100 });
+  assert.deepEqual(callView({ status: 'free', issuedAt: 100 }, 100), { view: 'done', seen: 100 }); // 受け取り済み
+});
+
+test('お客さんページの表示: 札が次の人に渡ったら、前の人には「受け取り済み」', () => {
+  assert.deepEqual(callView({ status: 'cooking', issuedAt: 200 }, 100), { view: 'done', seen: 100 });
+  assert.deepEqual(callView({ status: 'ready', issuedAt: 200 }, 100), { view: 'done', seen: 100 });
+  assert.deepEqual(callView(null, 100), { view: 'done', seen: 100 }); // 札のデータが消された
+});
+
+test('呼出モニター: 発行の古い順に2列へ分ける', () => {
+  const tickets = [
+    { n: 3, status: 'ready', issuedAt: 30 },
+    { n: 50, status: 'cooking', issuedAt: 10 },
+    { n: 1, status: 'cooking', issuedAt: 20 },
+    { n: 2, status: 'ready', issuedAt: 25 },
+    { n: 4, status: 'free', issuedAt: 5 },
+  ];
+  assert.deepEqual(boardColumns(tickets), { cooking: [50, 1], ready: [2, 3] });
+  assert.deepEqual(boardColumns([]), { cooking: [], ready: [] });
 });

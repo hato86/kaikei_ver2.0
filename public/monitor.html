@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>お呼び出しモニター</title>
+  <link rel="stylesheet" href="css/public.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/monitor.js"></script>
+</head>
+<body class="monitor">
+  <header class="monitor-head">
+    <h1>お呼び出し</h1>
+    <p id="monitor-net" class="monitor-net" role="status"></p>
+  </header>
+  <main class="monitor-board">
+    <section class="col col-cooking">
+      <h2>調理中</h2>
+      <ol id="col-cooking" class="nums"></ol>
+    </section>
+    <section class="col col-ready">
+      <h2>お渡しできます</h2>
+      <ol id="col-ready" class="nums" aria-live="polite"></ol>
+    </section>
+  </main>
+  <footer class="monitor-foot">番号札のQRコードを読み取ると、スマートフォンでもお呼び出しを確認できます</footer>
+</body>
+</html>

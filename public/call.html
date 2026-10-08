@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>お呼び出し</title>
+  <link rel="stylesheet" href="css/public.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/call.js"></script>
+</head>
+<body class="call" data-view="loading">
+  <main class="call-main">
+    <p class="call-head">お呼び出し</p>
+
+    <section id="ticket-view" class="call-ticket" hidden>
+      <div class="call-tag">
+        <span class="call-tag-label">番号札</span>
+        <span id="call-number" class="call-number"></span>
+      </div>
+      <p id="call-status" class="call-status" role="status" aria-live="assertive"></p>
+      <p id="call-detail" class="call-detail"></p>
+      <button id="enable-alerts" type="button" class="call-btn" hidden>音と画面の点灯でお知らせを受け取る</button>
+      <p id="alerts-on" class="call-note" hidden>お知らせ：オン（この画面を開いたままにしてください）</p>
+      <button id="recheck" type="button" class="call-btn" hidden>新しくお会計した札の状況を見る</button>
+      <button id="change-number" type="button" class="call-link">番号を入力し直す</button>
+    </section>
+
+    <form id="ask-number" class="call-form" hidden>
+      <label for="number-input">お手元の番号札の番号を入力してください</label>
+      <input id="number-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
+      <button type="submit" class="call-btn">表示する</button>
+      <p id="ask-error" class="call-error" role="alert"></p>
+    </form>
+
+    <p class="call-foot">お知らせは、この画面を開いている間だけ届きます。画面を閉じた場合は、店頭の呼び出しモニターでご確認ください。</p>
+  </main>
+</body>
+</html>

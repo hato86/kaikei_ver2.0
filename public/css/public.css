@@ -1,0 +1,87 @@
+/* お客さん向け（スマホのお呼び出しページ・店頭の呼び出しモニター） */
+
+:root {
+  --ink: #111;
+  --sub: #555;
+  --paper: #f6f4ef;
+  --tag: #ffd60a;
+  --ok: #1e7d46;
+  --ng: #c62828;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- スマホのお呼び出しページ ---------- */
+
+.call-main { display: grid; gap: 16px; max-width: 480px; margin: 0 auto; padding: 20px 16px 32px; text-align: center; }
+.call-head { margin: 0; color: var(--sub); font-size: 0.9rem; letter-spacing: 0.2em; }
+.call-ticket { display: grid; gap: 14px; }
+
+/* 手元の番号札と同じ見た目（黄色・紐穴）にして、見比べられるようにする */
+.call-tag { position: relative; justify-self: center; width: min(72vw, 280px); padding: 44px 16px 14px; border-radius: 16px; background: var(--tag); box-shadow: inset 0 0 0 5px var(--ink); }
+.call-tag::before { content: ""; position: absolute; top: 14px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 4px var(--ink); }
+.call-tag-label { display: block; font-weight: 700; }
+.call-number { display: block; font-size: min(36vw, 160px); font-weight: 900; line-height: 1; letter-spacing: -0.04em; }
+
+.call-status { margin: 0; font-size: 1.8rem; font-weight: 800; }
+.call-detail { margin: 0; color: var(--sub); line-height: 1.7; }
+.call-btn { padding: 16px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+.call-note { margin: 0; color: var(--ok); font-size: 0.95rem; font-weight: 700; }
+.call-link { justify-self: center; padding: 8px; border: 0; background: none; color: var(--sub); font: inherit; text-decoration: underline; cursor: pointer; }
+.call-form { display: grid; gap: 10px; text-align: left; }
+.call-form label { font-weight: 700; }
+.call-form input { padding: 14px; border: 2px solid var(--ink); border-radius: 10px; font-size: 2rem; text-align: center; }
+.call-error { min-height: 1.2em; margin: 0; color: var(--ng); font-weight: 700; }
+.call-foot { margin: 8px 0 0; color: var(--sub); font-size: 0.8rem; line-height: 1.6; }
+
+body[data-view="done"] .call-tag { opacity: 0.45; }
+body[data-view="done"] .call-status { color: var(--ok); }
+
+/* お渡しできます：画面全体を札の色と黒で切り替えて知らせる。
+   切り替えは1秒に1回（光に敏感な人への配慮で、1秒に3回を超えない）。文字は白い面の上に置いて読めるようにする */
+body[data-view="ready"] { animation: call-flash 2s steps(1, end) infinite; }
+body[data-view="ready"] .call-main { margin-top: 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 6px var(--ink); }
+body[data-view="ready"] .call-status { color: var(--ok); font-size: 2.4rem; }
+@keyframes call-flash {
+  0% { background: var(--tag); }
+  50% { background: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-view="ready"] { animation: none; background: var(--tag); }
+}
+
+/* ---------- 店頭の呼び出しモニター（TV・横長） ---------- */
+
+body.monitor { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; overflow: hidden; background: #111; color: #eee; }
+.monitor-head { display: flex; justify-content: space-between; align-items: baseline; gap: 2vw; padding: 1.2vh 2vw; border-bottom: 1px solid #333; }
+.monitor-head h1 { margin: 0; font-size: 3.2vh; letter-spacing: 0.3em; }
+.monitor-net { margin: 0; color: #ff8a80; font-size: 2.4vh; font-weight: 700; }
+.monitor-board { display: grid; grid-template-columns: 2fr 3fr; min-height: 0; }
+.col { min-height: 0; padding: 2vh 2vw; overflow: hidden; }
+.col + .col { border-left: 2px solid #333; }
+.col h2 { margin: 0 0 2vh; font-size: 4.2vh; }
+.col-ready h2 { color: var(--tag); }
+/* --fit は monitor.js が設定する縮小率（番号が多くて収まらないときに 1 → 0.3 まで下げる） */
+.nums { display: flex; flex-wrap: wrap; align-content: flex-start; gap: calc(1.6vh * var(--fit, 1)) calc(1.4vw * var(--fit, 1)); margin: 0; padding: 0; list-style: none; }
+.num { min-width: 2.1em; padding: 0.05em 0.2em; border-radius: 0.14em; font-weight: 900; line-height: 1.15; text-align: center; }
+.col-cooking .num { background: #2a2a2a; color: #ddd; font-size: calc(6vh * var(--fit, 1)); }
+/* 呼び出し中の番号は、手元の札と同じ黄色 */
+.col-ready .num { background: var(--tag); color: var(--ink); font-size: calc(11vh * var(--fit, 1)); }
+.col-ready .num.is-new { animation: num-new 2s steps(1, end) infinite; box-shadow: 0 0 0 0.08em #fff; }
+@keyframes num-new {
+  50% { background: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .col-ready .num.is-new { animation: none; }
+}
+.empty-col { color: #666; font-size: 3.4vh; }
+.monitor-foot { padding: 1vh 2vw; border-top: 1px solid #333; color: #999; font-size: 2.2vh; }

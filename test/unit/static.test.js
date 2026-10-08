@@ -13,16 +13,56 @@ function pages() {
   return readdirSync(pub).filter((f) => f.endsWith('.html'));
 }
 
-test('import map の Firebase の版が npm（テストで使う版）と一致する', () => {
-  for (const f of pages()) {
-    const html = readFileSync(new URL(f, pub), 'utf8');
-    if (!html.includes('type="module"')) continue;
-    for (const name of ['app', 'firestore', 'auth']) {
-      assert.ok(html.includes(`"firebase/${name}": "https://www.gstatic.com/firebasejs/`), `${f}: firebase/${name} の import map がない`);
+// ページの入口スクリプトから相対 import をたどり、'firebase/...' のような外部の指定子を集める
+function bareImportsOf(entryUrl) {
+  const visited = new Set();
+  const bare = new Set();
+  const walk = (url) => {
+    if (visited.has(url.href)) return;
+    visited.add(url.href);
+    const src = readFileSync(url, 'utf8');
+    for (const m of src.matchAll(/\bfrom\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gm)) {
+      const spec = m[1] ?? m[2];
+      if (spec.startsWith('.')) walk(new URL(spec, url));
+      else bare.add(spec);
     }
-    const versions = [...html.matchAll(/www\.gstatic\.com\/firebasejs\/([^/]+)\//g)].map((m) => m[1]);
-    assert.ok(versions.length > 0, `${f}: Firebase の URL がない`);
-    for (const v of versions) assert.equal(v, npmVersion, `${f} の版`);
+  };
+  walk(entryUrl);
+  return bare;
+}
+
+function pageInfo(f) {
+  const html = readFileSync(new URL(f, pub), 'utf8');
+  const entry = html.match(/<script type="module" src="([^"]+)"/)?.[1];
+  const mapText = html.match(/<script type="importmap">([\s\S]*?)<\/script>/)?.[1];
+  return {
+    entry,
+    imports: entry ? bareImportsOf(new URL(entry, pub)) : new Set(),
+    map: mapText ? JSON.parse(mapText).imports : {},
+  };
+}
+
+test('各ページの import map が、読み込む外部モジュールを全部 npm と同じ版で指している', () => {
+  const modulePages = pages().filter((f) => pageInfo(f).entry);
+  assert.ok(modulePages.length > 0);
+  for (const f of modulePages) {
+    const { imports, map } = pageInfo(f);
+    for (const spec of imports) assert.ok(map[spec], `${f}: ${spec} が import map にない`);
+    for (const [spec, url] of Object.entries(map)) {
+      assert.ok(url.includes(`/firebasejs/${npmVersion}/`), `${f}: ${spec} の版が ${npmVersion} でない (${url})`);
+    }
+  }
+});
+
+test('お客さん用ページはログイン（firebase/auth）を読み込まず、店員画面は読み込む', () => {
+  for (const f of ['call.html', 'monitor.html']) {
+    const { imports, map } = pageInfo(f);
+    assert.ok(imports.has('firebase/firestore'), `${f}: firestore を読み込んでいない`);
+    assert.ok(!imports.has('firebase/auth') && !map['firebase/auth'], `${f}: auth を読み込んでいる`);
+  }
+  // 店員画面で auth が見つかること = 上の import のたどり方が機能していることの確認も兼ねる
+  for (const f of ['register.html', 'kitchen.html', 'handover.html']) {
+    assert.ok(pageInfo(f).imports.has('firebase/auth'), `${f}: auth が見つからない`);
   }
 });
 

@@ -83,6 +83,35 @@ export function kitchenLine(item) {
   return `${item.name} × ${item.qty}（${detail}）`;
 }
 
+// URL の ?n= を札番号に変換する。1〜999 の整数でなければ null。
+export function parseTicketParam(value) {
+  if (typeof value !== 'string' || !/^\d{1,3}$/.test(value)) return null;
+  const n = Number(value);
+  return n >= 1 ? n : null;
+}
+
+// お客さんページの表示を決める。
+// ticket: tickets/{n} の中身 { status, issuedAt(ミリ秒) }。ドキュメントが無ければ null。
+// seen: このページで最初に見た札の発行時刻（ミリ秒）。まだ見ていなければ null。
+// view: idle（使われていない）/ cooking / ready / done（受け取り済み、または札が次の人に渡った）
+export function callView(ticket, seen) {
+  const active = ticket != null && (ticket.status === 'cooking' || ticket.status === 'ready');
+  if (seen == null) {
+    return active ? { view: ticket.status, seen: ticket.issuedAt } : { view: 'idle', seen: null };
+  }
+  if (active && ticket.issuedAt === seen) return { view: ticket.status, seen };
+  return { view: 'done', seen };
+}
+
+// 呼出モニター用。[{ n, status, issuedAt(ミリ秒) }] を発行の古い順に2列へ分ける。
+export function boardColumns(tickets) {
+  const sorted = [...tickets].sort((a, b) => a.issuedAt - b.issuedAt);
+  return {
+    cooking: sorted.filter((t) => t.status === 'cooking').map((t) => t.n),
+    ready: sorted.filter((t) => t.status === 'ready').map((t) => t.n),
+  };
+}
+
 // 在庫表示用。会計は止めないので、少ないかどうかの判定だけを返す。
 export function stockStatus(stock, thresholds) {
   const result = {};
