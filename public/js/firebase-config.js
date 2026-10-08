@@ -1,0 +1,14 @@
+// Firebase の接続設定（kaikei-2026）。ブラウザに配布される前提の値で、秘密情報ではない。
+// アクセス制御は firestore.rules で行う。Analytics は使わないので measurementId は載せていない。
+
+export const firebaseConfig = {
+  apiKey: 'AIzaSyDftHimREI42Uz2e5EBgzZ81A2Yh4PKRaA',
+  authDomain: 'kaikei-2026.firebaseapp.com',
+  projectId: 'kaikei-2026',
+  storageBucket: 'kaikei-2026.firebasestorage.app',
+  messagingSenderId: '781196452922',
+  appId: '1:781196452922:web:c0bb9d42f0f92b842a4103',
+};
+
+// ブラウザで読み込む Firebase JS SDK の版。package.json の firebase（テストで使う版）と揃える。
+export const SDK_VERSION = '12.19.0';
