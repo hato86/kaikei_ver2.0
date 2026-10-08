@@ -7,9 +7,10 @@ import { doc, getDoc, getDocs, setDoc, collection, Timestamp } from 'firebase/fi
 import { buildRules, readStaffUids } from '../../tools/rules.js';
 import { checkout, cancelOrder, markReady, markServed } from '../../public/js/orders.js';
 import {
-  refillStock, countStock, setTicketDisabled, releaseTicket, saveSettings, recomputeFromOrders,
+  refillStock, countStock, setTicketDisabled, releaseTicket, saveSettings, recomputeFromOrders, rebuildBoard,
 } from '../../public/js/admin-ops.js';
 import { compareDaily } from '../../public/js/logic.js';
+import { readBoardAndTickets } from '../helpers/board.js';
 
 const NOW = new Date('2026-10-31T03:00:00Z');
 const DAY = '2026-10-31';
@@ -121,4 +122,27 @@ test('売上の記録（会計ごとの足し引き）と、注文からの数�
   assert.deepEqual(recomputed, { revenue: 1800, orders: 3, cancelled: 1, byProduct: { potato: 2, set: 1, nugget: 1 } });
   assert.deepEqual(compareDaily(await read(`daily/${DAY}`), recomputed), []);
   assert.equal(a.total + c.total, 1800);
+});
+
+test('解放すると一覧からも消え、食い違った一覧は作り直しで札と一致する', async () => {
+  const r = await checkout(db, { potato: 1 }, 400, { now: NOW }); // 札1 = 調理中（一覧にも出る）
+  const issued = Timestamp.fromMillis(1791470000000);
+  await seed({ 'tickets/5': { status: 'ready', issuedAt: issued, updatedAt: issued } });
+  // 一覧に「札5」と「札のない9」を足して、わざと食い違わせる
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const { setDoc: set, doc: d } = await import('firebase/firestore');
+    await set(d(ctx.firestore(), 'board/current'), {
+      tickets: { 5: { s: 'ready', at: issued }, 9: { s: 'cooking', at: issued } },
+    }, { merge: true });
+  });
+  await releaseTicket(db, 5, issued.toMillis());
+  let { board, expected } = await readBoardAndTickets(env);
+  assert.equal(board['5'], undefined); // 解放で一覧からも消えた
+  assert.ok(board['9']); // 札のない 9 は残っている（食い違い）
+  assert.notDeepEqual(board, expected);
+
+  await rebuildBoard(db);
+  ({ board, expected } = await readBoardAndTickets(env));
+  assert.deepEqual(board, expected);
+  assert.deepEqual(Object.keys(board), [String(r.ticket)]);
 });

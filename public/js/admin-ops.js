@@ -6,6 +6,7 @@ import {
 } from 'firebase/firestore';
 import { STOCK_ITEMS } from './menu.js';
 import { recomputeDaily } from './logic.js';
+import { boardRemove } from './orders.js';
 
 function checkItem(item) {
   if (!STOCK_ITEMS[item]) throw new Error(`在庫の種類が不正です: ${item}`);
@@ -61,7 +62,15 @@ export async function releaseTicket(db, n, expectedIssuedAt) {
     const same = t && (t.status === 'cooking' || t.status === 'ready') && (t.issuedAt?.toMillis() ?? null) === expectedIssuedAt;
     if (!same) throw new Error(`札 ${n} 番の状態が変わりました。画面を確認してからやり直してください`);
     tx.update(ref, { status: 'free', updatedAt: serverTimestamp() });
+    boardRemove(tx, db, n);
   });
+}
+
+// お客さん用の一覧（まとめ表）を、札（tickets）から作り直す。表示がおかしいときの修復用。
+export async function rebuildBoard(db) {
+  const qs = await getDocs(query(collection(db, 'tickets'), where('status', 'in', ['cooking', 'ready'])));
+  const tickets = Object.fromEntries(qs.docs.map((d) => [d.id, { s: d.data().status, at: d.data().issuedAt }]));
+  await setDoc(doc(db, 'board', 'current'), { tickets, updatedAt: serverTimestamp() }); // まるごと上書き
 }
 
 export async function saveSettings(db, value) {

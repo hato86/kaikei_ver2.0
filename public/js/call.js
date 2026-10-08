@@ -1,93 +1,95 @@
-// お客さんページ（番号札のQRから開く）。自分の札1枚（tickets/{n}）だけを監視し、
-// お渡しできるようになったら、音・光・振動・読み上げで知らせる。ログインは不要。
+// お客さんの呼出画面（QR から開く）。店頭モニターと同じ番号の一覧を、30秒ごとに読み直す。
+// 入力欄は無い。一覧の自分の番号をタップすると、その番号が呼ばれたときに音・振動・点滅で知らせる。
+// タップした番号はこのスマホの中（sessionStorage）だけに覚え、サーバーには何も送らない。
+// 読むのはまとめ表（board/current）1件だけ。画面が裏にある間は読まない（無料枠の読み取り回数を抑えるため）。
 
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase-core.js';
-import { parseTicketParam, callView } from './logic.js';
-import { enableAlerts, alertsEnabled, chime, vibrate } from './alert.js';
+import { boardLists, watchState } from './logic.js';
+import { enableAlerts, chime, vibrate } from './alert.js';
+import { h } from './dom.js';
 
 const $ = (id) => document.getElementById(id);
+const POLL_MS = 30000;
 const REPEAT_MS = 15000; // お渡しできます の間、この間隔で知らせ直す
+const WATCH_KEY = 'kaikei-watch';
 
-const TEXT = {
-  loading: ['確認しています…', ''],
-  idle: ['この番号札は現在使われていません', 'お会計前か、すでにお受け取り済みです。番号をお確かめください。'],
-  cooking: ['調理中です', 'できあがったら、この画面でお知らせします。画面を開いたままお待ちください。'],
-  ready: ['お渡しできます', '番号札を受け渡し口へお持ちください。'],
-  done: ['お受け取りありがとうございました', 'またのご利用をお待ちしています。'],
-  error: ['通信できません', '店頭の呼び出しモニターでご確認ください。'],
-};
-
-let n = null;
-let view = 'loading';
-let unsubscribe = null;
+let entries = {}; // まとめ表の中身 { "12": { s, at(ミリ秒) } }
+let loaded = false;
+let watch = loadWatch(); // { n, at } | null
+let lastState = null;
+let pollTimer = null;
 let repeatTimer = null;
 let titleTimer = null;
+let message = ''; // 受け取り済みなどの一言
 
-// このページで最初に見た札の発行時刻。札が次の人に渡ったことを見分けるのに使う。
-// タブを閉じるまで残す（再読み込みしても、前の人の画面に次の人の状況が出ないように）。
-const seenKey = (num) => `kaikei-call-${num}`;
-function loadSeen(num) {
+function loadWatch() {
   try {
-    const v = sessionStorage.getItem(seenKey(num));
-    return v == null ? null : Number(v);
+    return JSON.parse(sessionStorage.getItem(WATCH_KEY));
   } catch {
     return null;
   }
 }
-function saveSeen(num, value) {
+function saveWatch(value) {
+  watch = value;
   try {
-    if (value == null) sessionStorage.removeItem(seenKey(num));
-    else sessionStorage.setItem(seenKey(num), String(value));
-  } catch { /* 保存できなくても表示はできる */ }
+    if (value) sessionStorage.setItem(WATCH_KEY, JSON.stringify(value));
+    else sessionStorage.removeItem(WATCH_KEY);
+  } catch { /* 保存できなくても、開いている間は動く */ }
 }
 
-function stopWatching() {
-  unsubscribe?.();
-  unsubscribe = null;
+// ---------- 読み込み ----------
+
+async function refresh() {
+  try {
+    const s = await getDoc(doc(db, 'board', 'current'));
+    const raw = s.exists() ? (s.data().tickets ?? {}) : {};
+    entries = Object.fromEntries(Object.entries(raw).map(([n, v]) => [n, { s: v.s, at: v.at?.toMillis() ?? null }]));
+    loaded = true;
+    const time = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    $('updated').textContent = `${time} 時点（30秒ごとに自動で更新）`;
+  } catch {
+    $('updated').textContent = '通信できません。店頭の呼び出しモニターでご確認ください';
+  }
+  render();
 }
 
-function watch(num) {
-  stopWatching();
-  n = num;
-  $('ask-number').hidden = true;
-  $('ticket-view').hidden = false;
-  $('call-number').textContent = n;
-  show('loading');
-  unsubscribe = onSnapshot(doc(db, 'tickets', String(n)), (s) => {
-    const data = s.exists() ? s.data() : null;
-    const ticket = data && { status: data.status, issuedAt: data.issuedAt?.toMillis() ?? null };
-    const result = callView(ticket, loadSeen(n));
-    saveSeen(n, result.seen);
-    show(result.view);
-    if (result.view === 'done') stopWatching(); // ここから先、この札が誰に渡っても画面は変わらない
-  }, () => show('error'));
+function schedule() {
+  clearTimeout(pollTimer);
+  if (document.visibilityState !== 'visible') return;
+  pollTimer = setTimeout(async () => {
+    await refresh();
+    schedule();
+  }, POLL_MS);
 }
 
-function show(next) {
-  const prev = view;
-  view = next;
-  document.body.dataset.view = next;
-  document.title = n ? `${n}番 ${TEXT[next][0]}` : 'お呼び出し';
-  $('call-status').textContent = TEXT[next][0];
-  $('call-detail').textContent = TEXT[next][1];
-  const waiting = next === 'cooking' || next === 'ready';
-  $('enable-alerts').hidden = !waiting || alertsEnabled();
-  $('alerts-on').hidden = !waiting || !alertsEnabled();
-  $('recheck').hidden = next !== 'done';
-  if (next === 'ready' && prev !== 'ready') startReadyAlert();
-  if (next !== 'ready') stopReadyAlert();
+// 画面に戻ってきたらすぐ読み直す。裏にある間は読まない
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refresh().then(schedule);
+  else clearTimeout(pollTimer);
+});
+
+// ---------- 自分の番号のお知らせ ----------
+
+function toggleWatch(n) {
+  message = '';
+  if (watch?.n === n) {
+    saveWatch(null);
+  } else {
+    saveWatch({ n, at: entries[String(n)]?.at ?? null });
+    enableAlerts(); // タップした操作の中で音を鳴らせる状態にする（ブラウザの決まり）
+  }
+  render();
 }
 
 function startReadyAlert() {
   const ring = () => { chime(3); vibrate(); };
   ring();
   repeatTimer = setInterval(ring, REPEAT_MS);
-  // タブの見出しも点滅させる（別のタブを見ていても気づけるように）
   let on = false;
   titleTimer = setInterval(() => {
     on = !on;
-    document.title = on ? `【お渡しできます】${n}番` : `🔔 ${n}番 お渡しできます`;
+    document.title = on ? `【お渡しできます】${watch?.n}番` : `🔔 ${watch?.n}番 お渡しできます`;
   }, 1000);
 }
 
@@ -96,40 +98,62 @@ function stopReadyAlert() {
   clearInterval(titleTimer);
   repeatTimer = null;
   titleTimer = null;
+  document.title = 'お呼び出し';
 }
 
-function askNumber(message = '') {
-  stopWatching();
-  stopReadyAlert();
-  $('ticket-view').hidden = true;
-  $('ask-number').hidden = false;
-  $('ask-error').textContent = message;
-  document.body.dataset.view = 'ask';
-  $('number-input').focus();
-}
+// ---------- 表示 ----------
 
-$('ask-number').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const num = parseTicketParam($('number-input').value.trim());
-  if (num == null) {
-    $('ask-error').textContent = '1〜999 の番号を入力してください';
+function renderWatchPanel(state) {
+  const panel = $('watch-panel');
+  if (!watch) {
+    // replaceChildren は null を「null」という文字で入れてしまうので、無いものは除く
+    panel.replaceChildren(...[
+      message && h('p', { class: 'watch-message' }, message),
+      h('p', { class: 'watch-hint' }, '自分の番号をタップすると、できあがったときに音と画面の点灯でお知らせします。'),
+    ].filter(Boolean));
     return;
   }
-  history.replaceState(null, '', `?n=${num}`);
-  watch(num);
-});
+  const text = state === 'ready' ? `${watch.n}番、お渡しできます` : `${watch.n}番をお知らせします（今は調理中です）`;
+  panel.replaceChildren(
+    h('p', { class: 'watch-status' }, text),
+    h('button', { type: 'button', class: 'watch-stop', onclick: () => toggleWatch(watch.n) }, 'お知らせをやめる'),
+  );
+}
 
-$('recheck').addEventListener('click', () => {
-  saveSeen(n, null);
-  watch(n);
-});
+function numberButton(n, kind) {
+  const watched = watch?.n === n;
+  return h('li', {}, h('button', {
+    type: 'button',
+    class: watched ? 'board-num is-watched' : 'board-num',
+    'aria-pressed': watched ? 'true' : 'false',
+    'aria-label': `${n}番（${kind === 'ready' ? 'お渡しできます' : '調理中'}）${watched ? '・お知らせ中' : ''}`,
+    'data-n': n,
+    onclick: () => toggleWatch(n),
+  }, n));
+}
 
-$('enable-alerts').addEventListener('click', async () => {
-  await enableAlerts();
-  show(view);
-});
+function render() {
+  let state = null;
+  if (watch && loaded) {
+    state = watchState(entries, watch);
+    if (state === 'gone') {
+      // 一覧から消えた（受け渡し済み）か、同じ番号が次の人の札になった
+      message = `${watch.n}番は一覧から消えました。お受け取りありがとうございました。`;
+      saveWatch(null);
+      state = null;
+    }
+  }
+  if (state === 'ready' && lastState !== 'ready') startReadyAlert();
+  if (state !== 'ready') stopReadyAlert();
+  lastState = state;
+  document.body.dataset.view = state === 'ready' ? 'ready' : 'board';
 
-const param = new URLSearchParams(location.search).get('n');
-const initial = parseTicketParam(param);
-if (initial != null) watch(initial);
-else askNumber(param == null ? '' : 'QRコードの番号を読み取れませんでした。番号を入力してください。');
+  renderWatchPanel(state);
+  const lists = boardLists(entries);
+  const empty = (text) => [h('li', { class: 'board-empty' }, loaded ? text : '読み込み中…')];
+  $('ready-list').replaceChildren(...(lists.ready.length ? lists.ready.map((n) => numberButton(n, 'ready')) : empty('なし')));
+  $('cooking-list').replaceChildren(...(lists.cooking.length ? lists.cooking.map((n) => numberButton(n, 'cooking')) : empty('なし')));
+}
+
+render();
+refresh().then(schedule);

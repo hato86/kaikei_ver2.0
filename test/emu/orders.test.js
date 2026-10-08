@@ -9,6 +9,7 @@ import { buildRules, readStaffUids } from '../../tools/rules.js';
 import {
   checkout, cancelOrder, markReady, undoReady, markServed, undoServed,
 } from '../../public/js/orders.js';
+import { readBoardAndTickets } from '../helpers/board.js';
 
 const NOW = new Date('2026-10-31T03:00:00Z'); // JST 12:00
 const DAY = '2026-10-31';
@@ -213,4 +214,33 @@ test('札が別の注文に渡っていたら、調理完了でも札には触�
   await markReady(db, r.orderId);
   assert.equal((await read(`orders/${r.orderId}`)).status, 'ready');
   assert.equal((await read('tickets/1')).status, 'cooking');
+});
+
+test('お客さん用の一覧（まとめ表）は、どの操作のあとも札と一致する', async () => {
+  const check = async (label) => {
+    const { board, expected } = await readBoardAndTickets(env);
+    assert.deepEqual(board, expected, label);
+    return board;
+  };
+  const a = await checkout(db, { potato: 1 }, 400, { now: NOW });
+  const b = await checkout(db, { nugget: 1 }, 400, { now: NOW });
+  let board = await check('会計2件');
+  assert.deepEqual(Object.keys(board).sort(), ['1', '2']);
+  assert.equal(board['1'].s, 'cooking');
+  await markReady(db, a.orderId);
+  board = await check('調理完了');
+  assert.equal(board['1'].s, 'ready');
+  await undoReady(db, a.orderId);
+  board = await check('調理中に戻す');
+  assert.equal(board['1'].s, 'cooking');
+  await markReady(db, a.orderId);
+  await markServed(db, a.orderId);
+  board = await check('提供済');
+  assert.equal(board['1'], undefined);
+  await undoServed(db, a.orderId);
+  board = await check('提供済を戻す');
+  assert.equal(board['1'].s, 'ready');
+  await cancelOrder(db, b.orderId);
+  board = await check('取消');
+  assert.deepEqual(Object.keys(board), ['1']);
 });

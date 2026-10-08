@@ -20,36 +20,38 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- スマホのお呼び出しページ ---------- */
+/* ---------- スマホのお呼び出し画面（番号の一覧） ---------- */
 
-.call-main { display: grid; gap: 16px; max-width: 480px; margin: 0 auto; padding: 20px 16px 32px; text-align: center; }
-.call-head { margin: 0; color: var(--sub); font-size: 0.9rem; letter-spacing: 0.2em; }
-.call-ticket { display: grid; gap: 14px; }
+.call-main { display: grid; gap: 16px; max-width: 520px; margin: 0 auto; padding: 16px 16px 32px; }
+.board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.board-head h1 { margin: 0; font-size: 1.5rem; letter-spacing: 0.1em; }
+.board-updated { margin: 0; color: var(--sub); font-size: 0.85rem; }
 
-/* 手元の番号札と同じ見た目（黄色・紐穴）にして、見比べられるようにする */
-.call-tag { position: relative; justify-self: center; width: min(72vw, 280px); padding: 44px 16px 14px; border-radius: 16px; background: var(--tag); box-shadow: inset 0 0 0 5px var(--ink); }
-.call-tag::before { content: ""; position: absolute; top: 14px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 4px var(--ink); }
-.call-tag-label { display: block; font-weight: 700; }
-.call-number { display: block; font-size: min(36vw, 160px); font-weight: 900; line-height: 1; letter-spacing: -0.04em; }
+.watch-panel { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #ddd; }
+.watch-panel p { margin: 0; line-height: 1.6; }
+.watch-hint { color: var(--sub); }
+.watch-message { color: var(--ok); font-weight: 700; }
+.watch-status { font-size: 1.2rem; font-weight: 800; }
+.watch-stop { justify-self: start; padding: 8px 14px; border: 1px solid #bbb; border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
 
-.call-status { margin: 0; font-size: 1.8rem; font-weight: 800; }
-.call-detail { margin: 0; color: var(--sub); line-height: 1.7; }
-.call-btn { padding: 16px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
-.call-note { margin: 0; color: var(--ok); font-size: 0.95rem; font-weight: 700; }
-.call-form { display: grid; gap: 10px; text-align: left; }
-.call-form label { font-weight: 700; }
-.call-form input { padding: 14px; border: 2px solid var(--ink); border-radius: 10px; font-size: 2rem; text-align: center; }
-.call-error { min-height: 1.2em; margin: 0; color: var(--ng); font-weight: 700; }
+.board-sec h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.board-title-ready { color: var(--ok); }
+.board-title-cooking { color: var(--sub); }
+.board-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.board-num { width: 100%; padding: 10px 0; border: 2px solid #ccc; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 1.8rem; font-weight: 900; cursor: pointer; }
+/* 呼び出し中の番号は、手元の番号札と同じ黄色 */
+.is-ready .board-num { border-color: var(--ink); background: var(--tag); font-size: 2.2rem; }
+/* タップして「お知らせ中」にした番号 */
+.board-num.is-watched { outline: 4px solid var(--ok); outline-offset: 2px; }
+.board-num.is-watched::after { content: " ★"; font-size: 0.6em; }
+.board-empty { grid-column: 1 / -1; color: var(--sub); }
 .call-foot { margin: 8px 0 0; color: var(--sub); font-size: 0.8rem; line-height: 1.6; }
 
-body[data-view="done"] .call-tag { opacity: 0.45; }
-body[data-view="done"] .call-status { color: var(--ok); }
-
-/* お渡しできます：画面全体を札の色と黒で切り替えて知らせる。
+/* 自分の番号が「お渡しできます」になったら、画面全体を札の色と黒で切り替えて知らせる。
    切り替えは1秒に1回（光に敏感な人への配慮で、1秒に3回を超えない）。文字は白い面の上に置いて読めるようにする */
 body[data-view="ready"] { animation: call-flash 2s steps(1, end) infinite; }
 body[data-view="ready"] .call-main { margin-top: 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 6px var(--ink); }
-body[data-view="ready"] .call-status { color: var(--ok); font-size: 2.4rem; }
+body[data-view="ready"] .watch-status { color: var(--ok); font-size: 1.8rem; }
 @keyframes call-flash {
   0% { background: var(--tag); }
   50% { background: var(--ink); }

@@ -15,30 +15,26 @@
   </script>
   <script type="module" src="js/call.js"></script>
 </head>
-<body class="call" data-view="loading">
+<body class="call" data-view="board">
   <main class="call-main">
-    <p class="call-head">お呼び出し</p>
+    <header class="board-head">
+      <h1>お呼び出し</h1>
+      <p id="updated" class="board-updated" role="status"></p>
+    </header>
 
-    <section id="ticket-view" class="call-ticket" hidden>
-      <div class="call-tag">
-        <span class="call-tag-label">番号札</span>
-        <span id="call-number" class="call-number"></span>
-      </div>
-      <p id="call-status" class="call-status" role="status" aria-live="assertive"></p>
-      <p id="call-detail" class="call-detail"></p>
-      <button id="enable-alerts" type="button" class="call-btn" hidden>音と画面の点灯でお知らせを受け取る</button>
-      <p id="alerts-on" class="call-note" hidden>お知らせ：オン（この画面を開いたままにしてください）</p>
-      <button id="recheck" type="button" class="call-btn" hidden>新しくお会計した札の状況を見る</button>
+    <section id="watch-panel" class="watch-panel" aria-live="assertive"></section>
+
+    <section class="board-sec">
+      <h2 class="board-title-ready">お渡しできます</h2>
+      <ul id="ready-list" class="board-nums is-ready"></ul>
     </section>
 
-    <form id="ask-number" class="call-form" hidden>
-      <label for="number-input">お手元の番号札の番号を入力してください</label>
-      <input id="number-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
-      <button type="submit" class="call-btn">表示する</button>
-      <p id="ask-error" class="call-error" role="alert"></p>
-    </form>
+    <section class="board-sec">
+      <h2 class="board-title-cooking">調理中</h2>
+      <ul id="cooking-list" class="board-nums is-cooking"></ul>
+    </section>
 
-    <p class="call-foot">お知らせは、この画面を開いている間だけ届きます。画面を閉じた場合は、店頭の呼び出しモニターでご確認ください。</p>
+    <p class="call-foot">商品は番号札と引き換えにお渡しします。お知らせは、この画面を開いている間だけ届きます。</p>
   </main>
 </body>
 </html>

@@ -198,6 +198,44 @@ export function validateSettings({ ticketCount, potato_g, nugget_pcs }) {
   return { ok: true, value: { ticketCount: count, lowStock } };
 }
 
+// ---- お客さん用の呼出の一覧（まとめ表 board/current）----
+// まとめ表の中身: { "12": { s: 'cooking' | 'ready', at: 発行時刻(ミリ秒) }, ... }（使用中の札だけ）
+
+// まとめ表を、発行の古い順の2列にする
+export function boardLists(entries) {
+  const list = Object.entries(entries ?? {})
+    .map(([n, v]) => ({ n: Number(n), s: v.s, at: v.at ?? Infinity }))
+    .sort((a, b) => a.at - b.at || a.n - b.n);
+  return {
+    cooking: list.filter((e) => e.s === 'cooking').map((e) => e.n),
+    ready: list.filter((e) => e.s === 'ready').map((e) => e.n),
+  };
+}
+
+// 札（tickets コレクション）からまとめ表を作る。[{ n, status, issuedAt(ミリ秒) }] → まとめ表
+// 管理画面の食い違いチェック・作り直しと、テストの検算に使う。
+export function boardFromTickets(tickets) {
+  return Object.fromEntries(tickets
+    .filter((t) => t.status === 'cooking' || t.status === 'ready')
+    .map((t) => [String(t.n), { s: t.status, at: t.issuedAt }]));
+}
+
+// 2つのまとめ表が同じか（番号・状態・発行時刻がすべて一致するか）
+export function sameBoard(a, b) {
+  const ka = Object.keys(a ?? {});
+  const kb = Object.keys(b ?? {});
+  if (ka.length !== kb.length) return false;
+  return ka.every((n) => b[n] && a[n].s === b[n].s && a[n].at === b[n].at);
+}
+
+// お客さんがタップした番号の今の状態。watch: { n, at }（タップしたときの発行時刻）
+// 一覧から消えた、または発行時刻が変わった（＝次の人の札になった）ら 'gone'
+export function watchState(entries, watch) {
+  const e = entries?.[String(watch.n)];
+  if (!e || e.at !== watch.at) return 'gone';
+  return e.s;
+}
+
 // 在庫表示用。会計は止めないので、少ないかどうかの判定だけを返す。
 export function stockStatus(stock, thresholds) {
   const result = {};

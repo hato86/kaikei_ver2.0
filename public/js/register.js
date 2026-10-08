@@ -149,8 +149,8 @@ function showTicket(r) {
   $('ticket-number').textContent = r.ticket;
   $('ticket-change').textContent = `お釣り ${yen(r.change)}`;
   $('ticket-items').replaceChildren(...r.items.map((it) => h('li', {}, `${it.name} × ${it.qty}`)));
-  // お客さんがスマホで読み取る、この札専用のお呼び出しページ（練習用の画面では localhost の URL になる）
-  $('ticket-qr').replaceChildren(qrSvg(callUrl(location.origin, r.ticket), `${r.ticket}番のお呼び出しページのQRコード`));
+  // お客さんがスマホで読み取る呼出画面（全員共通の一覧。練習用の画面では localhost の URL になる）
+  $('ticket-qr').replaceChildren(qrSvg(callUrl(location.origin), 'お呼び出し画面のQRコード'));
   $('ticket-overlay').hidden = false;
   $('ticket-done').focus();
 }

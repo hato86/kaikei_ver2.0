@@ -9,6 +9,7 @@ import {
   parseTicketParam, callView, boardColumns,
   parseAmount, recomputeDaily, compareDaily, ticketBoard, validateSettings,
   stockChange, ticketCounts, salesDayOptions,
+  boardLists, boardFromTickets, watchState, sameBoard,
 } from '../../public/js/logic.js';
 
 test('金額と消費量: ポテト2 + セット1', () => {
@@ -246,4 +247,38 @@ test('売上の日付の選択肢: 今日を必ず含め、重複なしで新し
   assert.deepEqual(salesDayOptions(['2026-10-08', '2026-10-09'], '2026-10-09'), ['2026-10-09', '2026-10-08']);
   assert.deepEqual(salesDayOptions(['2026-10-08'], '2026-10-31'), ['2026-10-31', '2026-10-08']);
   assert.deepEqual(salesDayOptions([], '2026-10-31'), ['2026-10-31']);
+});
+
+test('まとめ表の一覧: 発行の古い順に2列', () => {
+  const entries = {
+    3: { s: 'ready', at: 30 }, 50: { s: 'cooking', at: 10 }, 1: { s: 'cooking', at: 20 }, 2: { s: 'ready', at: 25 },
+  };
+  assert.deepEqual(boardLists(entries), { cooking: [50, 1], ready: [2, 3] });
+  assert.deepEqual(boardLists(undefined), { cooking: [], ready: [] });
+});
+
+test('札からまとめ表を作る: 使用中の札だけ', () => {
+  const tickets = [
+    { n: 1, status: 'cooking', issuedAt: 100 }, { n: 2, status: 'ready', issuedAt: 200 },
+    { n: 3, status: 'free', issuedAt: 50 }, { n: 4, status: 'disabled', issuedAt: null },
+  ];
+  assert.deepEqual(boardFromTickets(tickets), { 1: { s: 'cooking', at: 100 }, 2: { s: 'ready', at: 200 } });
+});
+
+test('タップした番号の状態: 一覧から消えたか、次の人の札になったら gone', () => {
+  const entries = { 12: { s: 'cooking', at: 100 }, 13: { s: 'ready', at: 110 } };
+  assert.equal(watchState(entries, { n: 12, at: 100 }), 'cooking');
+  assert.equal(watchState(entries, { n: 13, at: 110 }), 'ready');
+  assert.equal(watchState(entries, { n: 14, at: 120 }), 'gone'); // 受け渡し済みで一覧から消えた
+  assert.equal(watchState({ 12: { s: 'cooking', at: 999 } }, { n: 12, at: 100 }), 'gone'); // 同じ番号が次の人に
+});
+
+test('まとめ表の比較', () => {
+  const a = { 1: { s: 'cooking', at: 100 }, 2: { s: 'ready', at: 200 } };
+  assert.equal(sameBoard(a, { 2: { s: 'ready', at: 200 }, 1: { s: 'cooking', at: 100 } }), true); // 順番は関係ない
+  assert.equal(sameBoard(a, { 1: { s: 'cooking', at: 100 } }), false); // 足りない
+  assert.equal(sameBoard(a, { ...a, 3: { s: 'cooking', at: 300 } }), false); // 多い
+  assert.equal(sameBoard(a, { ...a, 2: { s: 'cooking', at: 200 } }), false); // 状態が違う
+  assert.equal(sameBoard(a, { ...a, 2: { s: 'ready', at: 999 } }), false); // 発行時刻が違う（別の人の札）
+  assert.equal(sameBoard({}, undefined), true);
 });

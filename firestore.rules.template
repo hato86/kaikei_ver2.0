@@ -25,6 +25,15 @@ service cloud.firestore {
         && request.resource.data.status in ['free', 'cooking', 'ready', 'disabled'];
     }
 
+    // 公開用。お客さん用の呼出の一覧（まとめ表 board/current）。札番号と状態と発行時刻だけを持つ。
+    // tickets が無いのは「まだ空」（まとめ表ができる前に取消・解放した場合）として認める。
+    match /board/{id} {
+      allow read: if true;
+      allow create, update: if isStaff() && id == 'current'
+        && request.resource.data.keys().hasOnly(['tickets', 'updatedAt'])
+        && (!('tickets' in request.resource.data) || request.resource.data.tickets is map);
+    }
+
     // 店員専用。取消は削除ではなく status の変更で行う。
     // 削除はアプリからは誰もできない（必要なら Firebase コンソールで行う。コンソールはルールの対象外）。
     match /{col}/{id} {

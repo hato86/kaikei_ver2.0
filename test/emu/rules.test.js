@@ -111,3 +111,18 @@ test('店員: 会計1回分のトランザクションが通る', async () => {
     tx.set(doc(db, 'daily/2026-10-31'), { revenue: increment(400), orders: increment(1) }, { merge: true });
   }));
 });
+
+test('お客さん用の一覧: 誰でも読めて、書けるのは店員だけ・決まった形だけ', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'board/current'), { tickets: {}, updatedAt: 1 });
+  });
+  await assertSucceeds(getDoc(doc(anon(), 'board/current')));
+  await assertFails(setDoc(doc(anon(), 'board/current'), { tickets: {}, updatedAt: 2 }));
+  await assertFails(setDoc(doc(as('stranger'), 'board/current'), { tickets: {}, updatedAt: 2 }));
+  const db = as(uids.staff);
+  await assertSucceeds(setDoc(doc(db, 'board/current'), { tickets: { 1: { s: 'cooking', at: 1 } }, updatedAt: 2 }));
+  await assertFails(setDoc(doc(db, 'board/current'), { tickets: {}, updatedAt: 3, orders: [] })); // 余計な項目
+  await assertFails(setDoc(doc(db, 'board/current'), { tickets: 'x', updatedAt: 3 })); // 形が違う
+  await assertFails(setDoc(doc(db, 'board/other'), { tickets: {}, updatedAt: 3 })); // current 以外
+  await assertFails(deleteDoc(doc(db, 'board/current')));
+});

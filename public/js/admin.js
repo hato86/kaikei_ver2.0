@@ -5,10 +5,10 @@ import { db } from './firebase.js';
 import { STOCK_ITEMS, PRODUCTS, DEFAULTS } from './menu.js';
 import {
   parseAmount, compareDaily, ticketBoard, ticketCounts, validateSettings, stockStatus, stockChange,
-  salesDayOptions, businessDay,
+  salesDayOptions, businessDay, boardFromTickets, sameBoard,
 } from './logic.js';
 import {
-  refillStock, countStock, setTicketDisabled, releaseTicket, saveSettings, recomputeFromOrders,
+  refillStock, countStock, setTicketDisabled, releaseTicket, saveSettings, recomputeFromOrders, rebuildBoard,
 } from './admin-ops.js';
 import { h, yen, clockOf, act, messageFor } from './dom.js';
 import { setupStaffLogin, connectionPill } from './staff-login.js';
@@ -55,6 +55,12 @@ function start() {
   unsubscribers.push(onSnapshot(collection(db, 'tickets'), (qs) => {
     tickets = qs.docs.map((d) => ({ n: Number(d.id), status: d.data().status, issuedAt: d.data().issuedAt?.toMillis() ?? null }));
     renderTickets();
+    checkBoard();
+  }, onError));
+  unsubscribers.push(onSnapshot(doc(db, 'board', 'current'), (s) => {
+    const raw = s.exists() ? (s.data().tickets ?? {}) : {};
+    boardEntries = Object.fromEntries(Object.entries(raw).map(([n, v]) => [n, { s: v.s, at: v.at?.toMillis() ?? null }]));
+    checkBoard();
   }, onError));
   unsubscribers.push(watchActiveOrders(db, (orders) => { activeOrders = orders; renderTickets(); }, onError));
   unsubscribers.push(onSnapshot(collection(db, 'daily'), (qs) => {
@@ -230,6 +236,30 @@ function renderTickets() {
       onclick: () => openTicket(t.n),
     }, t.n))));
 }
+
+// お客さん用の一覧（まとめ表）が札と食い違っていないか見張る。札とまとめ表は同じトランザクションで
+// 書くが、この画面に届くタイミングは一瞬ずれることがあるので、5秒続いたときだけ知らせる。
+const MISMATCH_MS = 5000;
+let boardEntries = null; // null = まだ読んでいない
+let mismatchTimer = null;
+
+function checkBoard() {
+  if (boardEntries == null) return;
+  if (sameBoard(boardEntries, boardFromTickets(tickets))) {
+    clearTimeout(mismatchTimer);
+    mismatchTimer = null;
+    $('board-check').hidden = true;
+  } else if (!mismatchTimer && $('board-check').hidden) {
+    mismatchTimer = setTimeout(() => {
+      mismatchTimer = null;
+      $('board-check').hidden = sameBoard(boardEntries, boardFromTickets(tickets));
+    }, MISMATCH_MS);
+  }
+}
+
+$('board-rebuild').addEventListener('click', (e) => {
+  act(e.currentTarget, () => rebuildBoard(db), errorEl, { reenable: true });
+});
 
 const TICKET_ACTION = {
   free: {

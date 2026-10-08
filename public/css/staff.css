@@ -214,6 +214,9 @@ input { font: inherit; }
 .ticket-legend li { display: flex; align-items: center; gap: 6px; }
 .tk-swatch { width: 16px; height: 16px; border: 2px solid var(--line); border-radius: 4px; background: #fff; }
 
+.board-check { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px; border: 2px solid var(--ng); border-radius: 10px; background: #fff3f3; color: var(--ng); font-weight: 700; }
+.board-check p { margin: 0; }
+
 /* 設定 */
 .admin-settings > summary { color: var(--ink); font-size: 1.05rem; }
 .settings { display: grid; gap: 12px; margin-top: 12px; }

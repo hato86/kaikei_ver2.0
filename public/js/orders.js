@@ -1,11 +1,20 @@
 // 会計と取消。注文・札・番号カウンタ・在庫・営業日集計を1つのトランザクションで更新する。
 // 'firebase/firestore' はブラウザでは各 HTML の import map で CDN に、テストでは npm の firebase に解決される。
 
-import { doc, collection, runTransaction, serverTimestamp, increment } from 'firebase/firestore';
+import { doc, collection, runTransaction, serverTimestamp, increment, deleteField } from 'firebase/firestore';
 import { STOCK_ITEMS, DEFAULTS } from './menu.js';
 import { buildOrderItems, orderTotal, orderUsage, checkPayment, allocateTicket, businessDay } from './logic.js';
 
 export const STATUS_LABEL = { cooking: '調理中', ready: 'お渡しできます', served: '提供済', cancelled: '取消' };
+
+// お客さん用の呼出の一覧（まとめ表 board/current）。札を書き換えるのと同じトランザクションで書き換え、
+// 札とずれないようにする。merge なので、ほかの札の行には触らない。at は札の発行時刻（= 注文の createdAt）。
+export function boardPut(tx, db, n, s, at) {
+  tx.set(doc(db, 'board', 'current'), { tickets: { [n]: { s, at } }, updatedAt: serverTimestamp() }, { merge: true });
+}
+export function boardRemove(tx, db, n) {
+  tx.set(doc(db, 'board', 'current'), { tickets: { [n]: deleteField() }, updatedAt: serverTimestamp() }, { merge: true });
+}
 
 // sign = -1 で在庫を減らす、+1 で戻す
 function stockDelta(usage, sign) {
@@ -42,6 +51,7 @@ export async function checkout(db, cart, paid, { now = new Date(), ticketCount =
       ticket: n, items, total, paid, usage, status: 'cooking', businessDay: day, createdAt: serverTimestamp(),
     });
     tx.set(doc(db, 'tickets', String(n)), { status: 'cooking', issuedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    boardPut(tx, db, n, 'cooking', serverTimestamp());
     tx.set(counterRef, { last: n });
     tx.set(doc(db, 'stock', 'current'), stockDelta(usage, -1), { merge: true });
     tx.set(doc(db, 'daily', day), {
@@ -74,7 +84,11 @@ async function moveOrder(db, orderId, from, to, fields) {
       throw new Error(`札 ${o.ticket} 番はもう次の注文に使われているので戻せません`);
     }
     tx.update(orderRef, { status: to, ...fields });
-    if (ownsTicket) tx.update(ticketRef, { status: TICKET_STATUS[to], updatedAt: serverTimestamp() });
+    if (ownsTicket) {
+      tx.update(ticketRef, { status: TICKET_STATUS[to], updatedAt: serverTimestamp() });
+      if (to === 'served') boardRemove(tx, db, o.ticket);
+      else boardPut(tx, db, o.ticket, to, o.createdAt);
+    }
   });
 }
 
@@ -100,6 +114,7 @@ export async function cancelOrder(db, orderId) {
     // 札が別の注文に渡っていたら（強制解放→再割り当て）、その札には触らない
     if (t.exists() && t.data().issuedAt?.isEqual(o.createdAt)) {
       tx.update(ticketRef, { status: 'free', updatedAt: serverTimestamp() });
+      boardRemove(tx, db, o.ticket);
     }
     tx.set(doc(db, 'stock', 'current'), stockDelta(o.usage, 1), { merge: true });
     tx.set(doc(db, 'daily', o.businessDay), {

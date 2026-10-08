@@ -58,6 +58,10 @@
         <h2>番号札</h2>
         <p id="ticket-summary" class="ticket-summary"></p>
       </div>
+      <div id="board-check" class="board-check" role="alert" hidden>
+        <p>お客さん用の呼び出し一覧が、札の状態と食い違っています。</p>
+        <button id="board-rebuild" type="button" class="btn-primary">一覧を札に合わせて作り直す</button>
+      </div>
       <p class="hint">番号をタップすると、その札の状態と、できる操作が出ます。</p>
       <ul id="ticket-grid" class="ticket-grid"></ul>
       <ul class="ticket-legend">
