@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>会計</title>
+  <link rel="stylesheet" href="css/staff.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/register.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <h1>会計</h1>
+    <span id="env-badge" class="pill env" hidden>エミュレータ</span>
+    <div id="bar-tools" class="bar-tools" hidden>
+      <span id="net" class="pill"></span>
+      <span id="stock" class="stock"></span>
+      <span class="spacer"></span>
+      <button id="open-orders" type="button" class="btn-ghost">注文一覧<span id="orders-count" class="count">0</span></button>
+      <button id="logout" type="button" class="btn-ghost">ログアウト</button>
+    </div>
+  </header>
+
+  <main id="login-view" hidden>
+    <form id="login-form" class="card login">
+      <h2>店員ログイン</h2>
+      <p>この端末で最初の1回だけ必要です。</p>
+      <label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label>
+      <label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="btn-primary">ログイン</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <main id="main-view" class="register" hidden>
+    <section class="card area-products">
+      <h2>商品</h2>
+      <div id="products" class="products"></div>
+    </section>
+    <section class="card area-cart">
+      <h2>注文</h2>
+      <ul id="cart" class="cart"></ul>
+      <div class="total-row"><span>合計</span><span id="total" class="total">¥0</span></div>
+    </section>
+    <section class="card area-pay">
+      <h2>お預かり</h2>
+      <div id="quick" class="quick"></div>
+      <input id="paid" class="paid-input" type="number" inputmode="numeric" min="0" step="1" placeholder="金額を入力">
+      <p id="change" class="change"></p>
+      <p id="checkout-error" class="error" role="alert"></p>
+      <div class="actions">
+        <button id="clear" type="button" class="btn-plain">クリア</button>
+        <button id="checkout" type="button" class="btn-primary" disabled>会計する</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="ticket-overlay" class="ticket-overlay" role="dialog" aria-modal="true" aria-labelledby="ticket-number" hidden>
+    <div class="tag">
+      <p id="ticket-number" class="tag-number"></p>
+      <p class="tag-caption">番の札を渡してください</p>
+      <p id="ticket-change" class="tag-change"></p>
+      <ul id="ticket-items" class="tag-items"></ul>
+      <button id="ticket-done" type="button" class="btn-primary">札を渡した</button>
+    </div>
+  </div>
+
+  <dialog id="orders-dialog">
+    <div class="dialog-head">
+      <h2>進行中の注文</h2>
+      <button id="close-orders" type="button" class="btn-plain">閉じる</button>
+    </div>
+    <ul id="orders-list" class="orders"></ul>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,31 @@
+// DOM を組み立てる小さなヘルパー。文字列は必ずテキストノードとして入る（innerHTML は使わない）。
+
+export function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : String(c));
+  }
+  return el;
+}
+
+export const yen = (n) => `¥${n.toLocaleString('ja-JP')}`;
+
+export function clockOf(ts) {
+  return ts ? ts.toDate().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '…';
+}
+
+// Firestore のエラーを店員向けの文に直す
+export function messageFor(err) {
+  if (err?.code === 'permission-denied') {
+    return 'この端末のアカウントには権限がありません。ログアウトして店員アカウントでログインし直してください';
+  }
+  if (err?.code === 'unavailable') return '通信できません。紙の控えで受け付けてください';
+  return err?.message || String(err);
+}

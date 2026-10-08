@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test test/unit/",
     "test:emu": "npm run rules && node tools/test-emu.js",
-    "rules": "node tools/rules.js"
+    "rules": "node tools/rules.js",
+    "emu": "npm run rules && node tools/emu-dev.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
