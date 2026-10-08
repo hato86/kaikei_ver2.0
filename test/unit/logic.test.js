@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { PRODUCTS } from '../../public/js/menu.js';
 import {
   buildOrderItems, orderTotal, orderUsage, checkPayment,
-  allocateTicket, businessDay, stockStatus,
+  allocateTicket, businessDay, stockStatus, cookingSummary, kitchenLine,
 } from '../../public/js/logic.js';
 
 test('金額と消費量: ポテト2 + セット1', () => {
@@ -99,4 +99,23 @@ test('在庫表示', () => {
     potato_g: { value: -50, portions: 0, low: true },
     nugget_pcs: { value: 0, portions: 0, low: true },
   });
+});
+
+test('厨房の集計: ナゲットは合計個数、ポテトは盛りの量ごとの皿数', () => {
+  const orders = [
+    { items: buildOrderItems({ potato: 2, set: 1 }) },
+    { items: buildOrderItems({ nugget: 3, set: 2 }) },
+    { status: 'cooking' }, // items の無い壊れた注文は無視する
+  ];
+  // ナゲット: セット1×3 + ナゲット3×5 + セット2×3 = 3 + 15 + 6 = 24
+  // ポテト: 130g が 2皿、90g がセット 1 + 2 = 3皿
+  assert.deepEqual(cookingSummary(orders), { potato_g: { 130: 2, 90: 3 }, nugget_pcs: 24 });
+  assert.deepEqual(cookingSummary([]), { potato_g: {}, nugget_pcs: 0 });
+});
+
+test('厨房の1行: 単品は量、セットは中身', () => {
+  const [potato, nugget, set] = buildOrderItems({ potato: 2, nugget: 1, set: 3 });
+  assert.equal(kitchenLine(potato), 'ポテト × 2（130g）');
+  assert.equal(kitchenLine(nugget), 'チキンナゲット × 1（5個）');
+  assert.equal(kitchenLine(set), 'セット × 3（ポテト90g＋ナゲット3個）');
 });

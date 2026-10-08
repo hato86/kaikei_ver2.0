@@ -1,9 +1,10 @@
 // メニュー定義。商品・価格・在庫消費量の変更はこのファイルだけで行う。
 // usage のキーは STOCK_ITEMS のキーと一致させること。
 
+// kitchen: 厨房の集計方法。portions = 盛りの量ごとに皿数を数える / total = 合計を数える
 export const STOCK_ITEMS = {
-  potato_g: { label: 'ポテト', unit: 'g' },
-  nugget_pcs: { label: 'ナゲット', unit: '個' },
+  potato_g: { label: 'ポテト', unit: 'g', kitchen: 'portions' },
+  nugget_pcs: { label: 'ナゲット', unit: '個', kitchen: 'total' },
 };
 
 export const PRODUCTS = [

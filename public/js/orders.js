@@ -52,6 +52,37 @@ export async function checkout(db, cart, paid, { now = new Date(), ticketCount =
   return { ticket, orderId: orderRef.id, total, change: payment.change, items };
 }
 
+// 注文の状態ごとの札の状態
+const TICKET_STATUS = { cooking: 'cooking', ready: 'ready', served: 'free' };
+
+// 注文を from → to に進め、札の状態を合わせる。
+// 札が別の注文に渡っていたら（issuedAt が createdAt と違う）札には触らない。
+// 提供済を戻すときは、札がまだ空いていてこの注文のものであることが条件（次の人に渡っていたら戻せない）。
+async function moveOrder(db, orderId, from, to, fields) {
+  const orderRef = doc(db, 'orders', orderId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(orderRef);
+    if (!snap.exists()) throw new Error('注文が見つかりません');
+    const o = snap.data();
+    if (o.status !== from) {
+      throw new Error(`札 ${o.ticket} 番は「${STATUS_LABEL[o.status] ?? o.status}」なので「${STATUS_LABEL[to]}」にできません`);
+    }
+    const ticketRef = doc(db, 'tickets', String(o.ticket));
+    const t = await tx.get(ticketRef);
+    const ownsTicket = t.exists() && t.data().issuedAt?.isEqual(o.createdAt);
+    if (from === 'served' && !(ownsTicket && t.data().status === 'free')) {
+      throw new Error(`札 ${o.ticket} 番はもう次の注文に使われているので戻せません`);
+    }
+    tx.update(orderRef, { status: to, ...fields });
+    if (ownsTicket) tx.update(ticketRef, { status: TICKET_STATUS[to], updatedAt: serverTimestamp() });
+  });
+}
+
+export const markReady = (db, orderId) => moveOrder(db, orderId, 'cooking', 'ready', { readyAt: serverTimestamp() });
+export const undoReady = (db, orderId) => moveOrder(db, orderId, 'ready', 'cooking', { readyAt: null });
+export const markServed = (db, orderId) => moveOrder(db, orderId, 'ready', 'served', { servedAt: serverTimestamp() });
+export const undoServed = (db, orderId) => moveOrder(db, orderId, 'served', 'ready', { servedAt: null });
+
 // 調理中・お渡しできます の注文だけ取消できる。在庫と売上は注文した営業日の分を戻す。
 export async function cancelOrder(db, orderId) {
   const orderRef = doc(db, 'orders', orderId);

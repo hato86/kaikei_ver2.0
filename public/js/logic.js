@@ -58,6 +58,31 @@ export function businessDay(date) {
   return new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
+// 厨房の集計。STOCK_ITEMS.kitchen に従い、total は合計量、portions は { 盛りの量: 皿数 } を返す。
+// 例: { nugget_pcs: 24, potato_g: { 130: 2, 90: 3 } }。items の無い注文は無視する。
+export function cookingSummary(orders) {
+  const sum = Object.fromEntries(Object.entries(STOCK_ITEMS).map(([k, s]) => [k, s.kitchen === 'total' ? 0 : {}]));
+  for (const o of orders) {
+    for (const it of o.items ?? []) {
+      for (const [k, amount] of Object.entries(it.usage ?? {})) {
+        if (STOCK_ITEMS[k]?.kitchen === 'total') sum[k] += amount * it.qty;
+        else if (STOCK_ITEMS[k]) sum[k][amount] = (sum[k][amount] ?? 0) + it.qty;
+      }
+    }
+  }
+  return sum;
+}
+
+// 厨房に出す1行。単品は量だけ、セットは中身を書く。
+// 例: 「ポテト × 2（130g）」「セット × 2（ポテト90g＋ナゲット3個）」
+export function kitchenLine(item) {
+  const parts = Object.entries(item.usage ?? {}).filter(([k]) => STOCK_ITEMS[k]);
+  const detail = parts.length === 1
+    ? `${parts[0][1]}${STOCK_ITEMS[parts[0][0]].unit}`
+    : parts.map(([k, a]) => `${STOCK_ITEMS[k].label}${a}${STOCK_ITEMS[k].unit}`).join('＋');
+  return `${item.name} × ${item.qty}（${detail}）`;
+}
+
 // 在庫表示用。会計は止めないので、少ないかどうかの判定だけを返す。
 export function stockStatus(stock, thresholds) {
   const result = {};

@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc, getDocs, setDoc, collection, Timestamp } from 'firebase/firestore';
 import { buildRules, readStaffUids } from '../../tools/rules.js';
-import { checkout, cancelOrder } from '../../public/js/orders.js';
+import {
+  checkout, cancelOrder, markReady, undoReady, markServed, undoServed,
+} from '../../public/js/orders.js';
 
 const NOW = new Date('2026-10-31T03:00:00Z'); // JST 12:00
 const DAY = '2026-10-31';
@@ -141,4 +143,74 @@ test('同時に3件会計しても札がかぶらない', async () => {
   assert.deepEqual(await read('stock/current'), { potato_g: 610, nugget_pcs: 100 });
   const daily = await read(`daily/${DAY}`);
   assert.deepEqual([daily.orders, daily.revenue], [3, 1200]);
+});
+
+test('調理完了 → 提供済: 注文と札が一緒に進み、在庫と売上は変わらない', async () => {
+  const r = await checkout(db, { set: 1 }, 600, { now: NOW });
+  const stockAfterCheckout = await read('stock/current');
+  const dailyAfterCheckout = await read(`daily/${DAY}`);
+
+  await markReady(db, r.orderId);
+  let order = await read(`orders/${r.orderId}`);
+  assert.equal(order.status, 'ready');
+  assert.ok(order.readyAt);
+  assert.equal((await read('tickets/1')).status, 'ready');
+
+  await markServed(db, r.orderId);
+  order = await read(`orders/${r.orderId}`);
+  assert.equal(order.status, 'served');
+  assert.ok(order.servedAt);
+  assert.equal((await read('tickets/1')).status, 'free');
+
+  assert.deepEqual(await read('stock/current'), stockAfterCheckout);
+  assert.deepEqual(await read(`daily/${DAY}`), dailyAfterCheckout);
+});
+
+test('戻す: お渡しできます → 調理中、提供済 → お渡しできます', async () => {
+  const r = await checkout(db, { potato: 1 }, 400, { now: NOW });
+  await markReady(db, r.orderId);
+  await undoReady(db, r.orderId);
+  assert.equal((await read(`orders/${r.orderId}`)).status, 'cooking');
+  assert.equal((await read(`orders/${r.orderId}`)).readyAt, null);
+  assert.equal((await read('tickets/1')).status, 'cooking');
+
+  await markReady(db, r.orderId);
+  await markServed(db, r.orderId);
+  await undoServed(db, r.orderId);
+  assert.equal((await read(`orders/${r.orderId}`)).status, 'ready');
+  assert.equal((await read('tickets/1')).status, 'ready');
+});
+
+test('順番を飛ばす・二重に押す操作はエラーで、何も変わらない', async () => {
+  const r = await checkout(db, { potato: 1 }, 400, { now: NOW });
+  await assert.rejects(markServed(db, r.orderId), /「調理中」なので「提供済」にできません/);
+  await assert.rejects(undoReady(db, r.orderId), /「調理中」なので「調理中」にできません/);
+  await markReady(db, r.orderId);
+  await assert.rejects(markReady(db, r.orderId), /「お渡しできます」なので「お渡しできます」にできません/);
+  await cancelOrder(db, r.orderId);
+  await assert.rejects(markServed(db, r.orderId), /「取消」なので/);
+  assert.equal((await read(`orders/${r.orderId}`)).status, 'cancelled');
+  assert.equal((await read('tickets/1')).status, 'free');
+});
+
+test('札が次の注文に渡っていたら、提供済は戻せない', async () => {
+  // 札が1枚だけの店で、1人目に提供 → 2人目が同じ札を受け取る
+  const first = await checkout(db, { potato: 1 }, 400, { now: NOW, ticketCount: 1 });
+  await markReady(db, first.orderId);
+  await markServed(db, first.orderId);
+  const second = await checkout(db, { nugget: 1 }, 400, { now: NOW, ticketCount: 1 });
+  assert.equal(second.ticket, 1);
+
+  await assert.rejects(undoServed(db, first.orderId), /札 1 番はもう次の注文に使われているので戻せません/);
+  assert.equal((await read(`orders/${first.orderId}`)).status, 'served');
+  assert.equal((await read('tickets/1')).status, 'cooking'); // 2人目の札はそのまま
+});
+
+test('札が別の注文に渡っていたら、調理完了でも札には触らない', async () => {
+  const r = await checkout(db, { potato: 1 }, 400, { now: NOW });
+  const other = { status: 'cooking', issuedAt: Timestamp.fromMillis(1), updatedAt: Timestamp.fromMillis(1) };
+  await seed({ 'tickets/1': other });
+  await markReady(db, r.orderId);
+  assert.equal((await read(`orders/${r.orderId}`)).status, 'ready');
+  assert.equal((await read('tickets/1')).status, 'cooking');
 });
