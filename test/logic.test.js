@@ -1,0 +1,102 @@
+// 期待値はすべて手計算。メニュー: ポテト400円/130g、ナゲット400円/5個、セット600円/90g+3個
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PRODUCTS } from '../public/js/menu.js';
+import {
+  buildOrderItems, orderTotal, orderUsage, checkPayment,
+  allocateTicket, businessDay, stockStatus,
+} from '../public/js/logic.js';
+
+test('金額と消費量: ポテト2 + セット1', () => {
+  const items = buildOrderItems({ potato: 2, set: 1 });
+  assert.equal(orderTotal(items), 1400); // 400*2 + 600
+  assert.deepEqual(orderUsage(items), { potato_g: 350, nugget_pcs: 3 }); // 130*2+90, 3
+});
+
+test('金額と消費量: ナゲット3 + セット2', () => {
+  const items = buildOrderItems({ nugget: 3, set: 2 });
+  assert.equal(orderTotal(items), 2400); // 400*3 + 600*2
+  assert.deepEqual(orderUsage(items), { potato_g: 180, nugget_pcs: 21 }); // 90*2, 5*3+3*2
+});
+
+test('金額と消費量: 3商品1つずつ', () => {
+  const items = buildOrderItems({ potato: 1, nugget: 1, set: 1 });
+  assert.equal(orderTotal(items), 1400);
+  assert.deepEqual(orderUsage(items), { potato_g: 220, nugget_pcs: 8 });
+});
+
+test('明細: 数量0は除外し、販売時点の値を複製する', () => {
+  const items = buildOrderItems({ potato: 0, nugget: 1 });
+  assert.deepEqual(items, [
+    { productId: 'nugget', name: 'チキンナゲット', qty: 1, unitPrice: 400, usage: { nugget_pcs: 5 } },
+  ]);
+  items[0].usage.nugget_pcs = 999;
+  assert.equal(PRODUCTS.find((p) => p.id === 'nugget').usage.nugget_pcs, 5);
+});
+
+test('明細: 不正な入力は例外', () => {
+  assert.throws(() => buildOrderItems({ karaage: 1 }), /存在しない商品/);
+  assert.throws(() => buildOrderItems({ potato: 1.5 }), /数量が不正/);
+  assert.throws(() => buildOrderItems({ potato: -1 }), /数量が不正/);
+});
+
+test('お釣り', () => {
+  const items = buildOrderItems({ potato: 2, set: 1 }); // 1400円
+  assert.deepEqual(checkPayment(items, 2000), { ok: true, change: 600 });
+  assert.deepEqual(checkPayment(items, 1400), { ok: true, change: 0 });
+  assert.deepEqual(checkPayment(items, 1000), { ok: false, error: 'お預かりが 400 円足りません' });
+  assert.deepEqual(checkPayment(items, NaN), { ok: false, error: 'お預かりが 1400 円足りません' });
+  assert.deepEqual(checkPayment([], 1000), { ok: false, error: '商品が選択されていません' });
+});
+
+// used に入っている番号を使用中として扱う isFree を作る。呼ばれた番号も記録する。
+function freeExcept(used) {
+  const calls = [];
+  const isFree = async (n) => { calls.push(n); return !used.has(n); };
+  return { isFree, calls };
+}
+
+test('札の割り当て: 循環の基本', async () => {
+  assert.equal(await allocateTicket(0, 50, freeExcept(new Set()).isFree), 1);
+  assert.equal(await allocateTicket(50, 50, freeExcept(new Set()).isFree), 1);
+  const f = freeExcept(new Set());
+  assert.equal(await allocateTicket(23, 50, f.isFree), 24);
+  assert.deepEqual(f.calls, [24]); // 空いていれば読み取りは1回
+});
+
+test('札の割り当て: 使用中を飛ばす', async () => {
+  assert.equal(await allocateTicket(10, 50, freeExcept(new Set([11, 12, 13])).isFree), 14);
+  assert.equal(await allocateTicket(49, 50, freeExcept(new Set([50])).isFree), 1);
+  const f = freeExcept(new Set([49, 50, 1, 2]));
+  assert.equal(await allocateTicket(48, 50, f.isFree), 3);
+  assert.deepEqual(f.calls, [49, 50, 1, 2, 3]);
+});
+
+test('札の割り当て: 1周して自分に戻る・全部使用中・範囲外', async () => {
+  const all = new Set(Array.from({ length: 50 }, (_, i) => i + 1));
+  const onlyFive = new Set([...all].filter((n) => n !== 5));
+  assert.equal(await allocateTicket(5, 50, freeExcept(onlyFive).isFree), 5);
+  const f = freeExcept(all);
+  assert.equal(await allocateTicket(17, 50, f.isFree), null);
+  assert.equal(f.calls.length, 50);
+  assert.equal(await allocateTicket(60, 50, freeExcept(new Set()).isFree), 1);
+});
+
+test('営業日は日本時間の日付', () => {
+  assert.equal(businessDay(new Date('2026-10-31T14:59:59Z')), '2026-10-31'); // JST 23:59:59
+  assert.equal(businessDay(new Date('2026-10-31T15:00:00Z')), '2026-11-01'); // JST 00:00:00
+  assert.equal(businessDay(new Date('2026-10-31T00:00:00+09:00')), '2026-10-31');
+});
+
+test('在庫表示', () => {
+  const th = { potato_g: 1300, nugget_pcs: 50 };
+  assert.deepEqual(stockStatus({ potato_g: 1300, nugget_pcs: 49 }, th), {
+    potato_g: { value: 1300, portions: 10, low: false },
+    nugget_pcs: { value: 49, portions: 9, low: true },
+  });
+  assert.deepEqual(stockStatus({ potato_g: -50 }, th), {
+    potato_g: { value: -50, portions: 0, low: true },
+    nugget_pcs: { value: 0, portions: 0, low: true },
+  });
+});
