@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// このファイルを直接 deploy しない。tools/rules.js が staff-uids.json の UID を埋め込んで
+// firestore.rules を生成する（npm run rules）。
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == '__ADMIN_UID__';
+    }
+
+    function isStaff() {
+      return request.auth != null && (request.auth.uid == '__STAFF_UID__' || isAdmin());
+    }
+
+    function isStaffCollection(col) {
+      return col in ['orders', 'counters', 'stock', 'stock_logs', 'daily', 'config'];
+    }
+
+    // 公開用。お客さんページと呼出モニターが読む。
+    // 注文の中身が漏れないよう、書けるキーと status の値を制限する。
+    match /tickets/{n} {
+      allow read: if true;
+      allow create, update: if isStaff()
+        && request.resource.data.keys().hasOnly(['status', 'issuedAt', 'updatedAt'])
+        && request.resource.data.status in ['free', 'cooking', 'ready'];
+      allow delete: if isAdmin();
+    }
+
+    // 店員専用。取消は削除ではなく status の変更で行うので、削除は管理者だけ。
+    match /{col}/{id} {
+      allow read, create, update: if isStaff() && isStaffCollection(col);
+      allow delete: if isAdmin() && isStaffCollection(col);
+    }
+  }
+}

@@ -2,11 +2,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRODUCTS } from '../public/js/menu.js';
+import { PRODUCTS } from '../../public/js/menu.js';
 import {
   buildOrderItems, orderTotal, orderUsage, checkPayment,
   allocateTicket, businessDay, stockStatus,
-} from '../public/js/logic.js';
+} from '../../public/js/logic.js';
 
 test('金額と消費量: ポテト2 + セット1', () => {
   const items = buildOrderItems({ potato: 2, set: 1 });
