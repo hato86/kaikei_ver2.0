@@ -59,6 +59,20 @@ body[data-view="ready"] .call-status { color: var(--ok); font-size: 2.4rem; }
   body[data-view="ready"] { animation: none; background: var(--tag); }
 }
 
+/* ---------- トップページ（お客さま用の入口と、スタッフ用の画面一覧） ---------- */
+
+.home-main { display: grid; gap: 28px; max-width: 480px; margin: 0 auto; padding: 28px 16px 40px; }
+.home-customer { display: grid; gap: 12px; text-align: center; }
+.home-customer h1 { margin: 0; font-size: 1.6rem; }
+.home-customer p { margin: 0; color: var(--sub); line-height: 1.7; }
+/* お客さま用の入口は、手元の番号札と同じ黄色 */
+.home-call { display: block; padding: 18px; border-radius: 12px; background: var(--tag); box-shadow: inset 0 0 0 4px var(--ink); color: var(--ink); font-size: 1.2rem; font-weight: 800; text-decoration: none; }
+.home-staff h2 { margin: 0 0 8px; padding-top: 16px; border-top: 1px solid #ccc; color: var(--sub); font-size: 0.9rem; font-weight: 600; }
+.home-links { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.home-links li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 4px; border-bottom: 1px dashed #ccc; }
+.home-links a { color: var(--ink); font-size: 1.1rem; font-weight: 700; }
+.home-links span { color: var(--sub); font-size: 0.85rem; text-align: right; }
+
 /* ---------- 店頭の呼び出しモニター（TV・横長） ---------- */
 
 body.monitor { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; overflow: hidden; background: #111; color: #eee; }
