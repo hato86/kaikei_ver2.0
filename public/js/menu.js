@@ -7,10 +7,16 @@ export const STOCK_ITEMS = {
 };
 
 export const PRODUCTS = [
-  { id: 'potato', name: 'ポテト', price: 400, usage: { potato_g: 130 } },
-  { id: 'nugget', name: 'チキンナゲット', price: 400, usage: { nugget_pcs: 5 } },
-  { id: 'set', name: 'セット', price: 600, usage: { potato_g: 90, nugget_pcs: 3 } },
+  { id: 'potato', name: 'ポテト', note: '130g', price: 400, usage: { potato_g: 130 } },
+  { id: 'nugget', name: 'チキンナゲット', note: '5個', price: 400, usage: { nugget_pcs: 5 } },
+  { id: 'set', name: 'セット', note: 'ポテト90g＋ナゲット3個', price: 600, usage: { potato_g: 90, nugget_pcs: 3 } },
 ];
 
 // 在庫表示の「約何食分」に使う1食あたりの量（単品の量）
 export const PORTION = { potato_g: 130, nugget_pcs: 5 };
+
+// 店の設定の既定値。Firestore の config/app があればそちらを優先する。
+export const DEFAULTS = {
+  ticketCount: 50,
+  lowStock: { potato_g: 1300, nugget_pcs: 50 },
+};

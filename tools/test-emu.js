@@ -14,8 +14,10 @@ function stopLeftoverEmulator() {
 }
 
 stopLeftoverEmulator();
+// テストファイルは同じエミュレータのデータを共有するので、並列にせず1ファイルずつ実行する
+// （並列だと他ファイルの初期化・投入データが混ざる）
 const result = spawnSync(
-  'npx firebase emulators:exec --only firestore --project demo-kaikei "node --test test/emu/"',
+  'npx firebase emulators:exec --only firestore --project demo-kaikei "node --test --test-concurrency=1 test/emu/"',
   { stdio: 'inherit', shell: true },
 );
 stopLeftoverEmulator();

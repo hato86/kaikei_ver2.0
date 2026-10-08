@@ -10,5 +10,5 @@ export const firebaseConfig = {
   appId: '1:781196452922:web:c0bb9d42f0f92b842a4103',
 };
 
-// ブラウザで読み込む Firebase JS SDK の版。package.json の firebase（テストで使う版）と揃える。
-export const SDK_VERSION = '12.19.0';
+// ブラウザで読み込む SDK の版は各 HTML の import map に書く。
+// npm の firebase（テストで使う版）と一致しているかは test/unit/static.test.js が検査する。

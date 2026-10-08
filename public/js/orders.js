@@ -1,0 +1,78 @@
+// 会計と取消。注文・札・番号カウンタ・在庫・営業日集計を1つのトランザクションで更新する。
+// 'firebase/firestore' はブラウザでは各 HTML の import map で CDN に、テストでは npm の firebase に解決される。
+
+import { doc, collection, runTransaction, serverTimestamp, increment } from 'firebase/firestore';
+import { STOCK_ITEMS, DEFAULTS } from './menu.js';
+import { buildOrderItems, orderTotal, orderUsage, checkPayment, allocateTicket, businessDay } from './logic.js';
+
+export const STATUS_LABEL = { cooking: '調理中', ready: 'お渡しできます', served: '提供済', cancelled: '取消' };
+
+// sign = -1 で在庫を減らす、+1 で戻す
+function stockDelta(usage, sign) {
+  return Object.fromEntries(Object.keys(STOCK_ITEMS).map((k) => [k, increment(sign * (usage[k] ?? 0))]));
+}
+
+function productDelta(items, sign) {
+  return Object.fromEntries(items.map((it) => [it.productId, increment(sign * it.qty)]));
+}
+
+// 戻り値: { ticket, orderId, total, change, items }。お預かり不足・空き札なしは例外。
+export async function checkout(db, cart, paid, { now = new Date(), ticketCount = DEFAULTS.ticketCount } = {}) {
+  const items = buildOrderItems(cart);
+  const payment = checkPayment(items, paid);
+  if (!payment.ok) throw new Error(payment.error);
+  const total = orderTotal(items);
+  const usage = orderUsage(items);
+  const day = businessDay(now);
+  const orderRef = doc(collection(db, 'orders'));
+  const counterRef = doc(db, 'counters', 'ticket');
+
+  const ticket = await runTransaction(db, async (tx) => {
+    // トランザクションは読み取りをすべて終えてから書き込む
+    const counter = await tx.get(counterRef);
+    const n = await allocateTicket(counter.exists() ? counter.data().last : 0, ticketCount, async (k) => {
+      const t = await tx.get(doc(db, 'tickets', String(k)));
+      return !t.exists() || t.data().status === 'free';
+    });
+    if (n === null) throw new Error('空き札がありません。受け渡しが済んだ札を「提供済」にしてください');
+
+    // 注文の createdAt と札の issuedAt は同じコミット時刻になる。取消・提供済の取り消しで
+    // 「この札がまだこの注文のものか」を照合するのに使う。
+    tx.set(orderRef, {
+      ticket: n, items, total, paid, usage, status: 'cooking', businessDay: day, createdAt: serverTimestamp(),
+    });
+    tx.set(doc(db, 'tickets', String(n)), { status: 'cooking', issuedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    tx.set(counterRef, { last: n });
+    tx.set(doc(db, 'stock', 'current'), stockDelta(usage, -1), { merge: true });
+    tx.set(doc(db, 'daily', day), {
+      revenue: increment(total), orders: increment(1), byProduct: productDelta(items, 1),
+    }, { merge: true });
+    return n;
+  });
+  return { ticket, orderId: orderRef.id, total, change: payment.change, items };
+}
+
+// 調理中・お渡しできます の注文だけ取消できる。在庫と売上は注文した営業日の分を戻す。
+export async function cancelOrder(db, orderId) {
+  const orderRef = doc(db, 'orders', orderId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(orderRef);
+    if (!snap.exists()) throw new Error('注文が見つかりません');
+    const o = snap.data();
+    if (o.status !== 'cooking' && o.status !== 'ready') {
+      throw new Error(`この注文は取消できません（${STATUS_LABEL[o.status] ?? o.status}）`);
+    }
+    const ticketRef = doc(db, 'tickets', String(o.ticket));
+    const t = await tx.get(ticketRef);
+
+    tx.update(orderRef, { status: 'cancelled', cancelledAt: serverTimestamp() });
+    // 札が別の注文に渡っていたら（強制解放→再割り当て）、その札には触らない
+    if (t.exists() && t.data().issuedAt?.isEqual(o.createdAt)) {
+      tx.update(ticketRef, { status: 'free', updatedAt: serverTimestamp() });
+    }
+    tx.set(doc(db, 'stock', 'current'), stockDelta(o.usage, 1), { merge: true });
+    tx.set(doc(db, 'daily', o.businessDay), {
+      revenue: increment(-o.total), cancelled: increment(1), byProduct: productDelta(o.items, -1),
+    }, { merge: true });
+  });
+}
