@@ -34,6 +34,12 @@ input { font: inherit; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; background: var(--ink); color: #fff; }
 .bar h1 { margin: 0 8px 0 0; font-size: 1.1rem; letter-spacing: 0.1em; }
 .bar-tools { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* 画面切り替えのタブ。今いる画面は白地にする */
+.staff-nav { display: flex; gap: 4px; }
+.staff-nav a { padding: 6px 12px; border-radius: 6px; color: #fff; font-weight: 700; text-decoration: none; }
+.staff-nav a.current { background: #fff; color: var(--ink); }
+/* タブが出ている間は、同じ名前の見出しを画面上だけ隠す（読み上げには残す） */
+.bar:has(.staff-nav:not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .stock { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .spacer { flex: 1; }
 .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); font-size: 0.85rem; white-space: nowrap; }

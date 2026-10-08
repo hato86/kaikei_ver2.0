@@ -29,6 +29,8 @@ setupStaffLogin((user) => {
   unsubscribers.forEach((off) => off());
   unsubscribers = [];
   if (user) start();
+}, {
+  leaveGuard: () => (settingsDirty ? '設定がまだ保存されていません。移動しますか？' : null),
 });
 
 function start() {

@@ -25,7 +25,31 @@ function loginErrorText(code) {
   }
 }
 
-export function setupStaffLogin(onUserChange) {
+// 上部バーの画面切り替え。呼出モニター（TV 専用・ログイン不要）は入れない
+const STAFF_PAGES = [
+  ['register.html', '会計'],
+  ['kitchen.html', '調理'],
+  ['handover.html', '受け渡し'],
+  ['admin.html', '管理'],
+];
+
+// leaveGuard: 画面を離れる前に呼ばれる。確認文を返したら確認ダイアログを出し、キャンセルなら移動しない
+function staffNav(leaveGuard) {
+  const here = location.pathname.split('/').pop();
+  return h('nav', { class: 'staff-nav', 'aria-label': '店員画面の切り替え', 'data-auth': 'in', hidden: true },
+    STAFF_PAGES.map(([href, label]) => h('a', {
+      href,
+      class: href === here ? 'current' : null,
+      'aria-current': href === here ? 'page' : null,
+      onclick: (e) => {
+        const message = leaveGuard();
+        if (message && !confirm(message)) e.preventDefault();
+      },
+    }, label)));
+}
+
+export function setupStaffLogin(onUserChange, { leaveGuard = () => null } = {}) {
+  document.querySelector('.bar h1').after(staffNav(leaveGuard));
   const view = document.getElementById('login-view');
   const email = h('input', { id: 'login-email', type: 'email', autocomplete: 'username', required: true });
   const password = h('input', { id: 'login-password', type: 'password', autocomplete: 'current-password', required: true });

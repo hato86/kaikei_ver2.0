@@ -26,6 +26,11 @@ setupStaffLogin((user) => {
   unsubscribers.forEach((off) => off());
   unsubscribers = [];
   if (user) startListening();
+}, {
+  // 商品を入れている途中で別の画面に移ると、入力中の注文が消えるので確認する
+  leaveGuard: () => (Object.values(cart).some((q) => q > 0)
+    ? '注文の途中です。ほかの画面に移ると、入力中の注文は消えます。移動しますか？'
+    : null),
 });
 
 // ---------- Firestore の購読 ----------
