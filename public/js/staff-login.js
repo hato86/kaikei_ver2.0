@@ -5,6 +5,26 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebas
 import { auth, IS_EMULATOR } from './firebase.js';
 import { h } from './dom.js';
 
+function loginErrorText(code) {
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'メールアドレスかパスワードが違います。Firebase コンソールの Authentication に登録したものと同じか確認してください';
+    case 'auth/invalid-email':
+      return 'メールアドレスの形が正しくありません';
+    case 'auth/too-many-requests':
+      return '失敗が続いたため、しばらくログインできません。数分待ってから試してください';
+    case 'auth/network-request-failed':
+      return '通信できません。ネットワークを確認してください';
+    case 'auth/operation-not-allowed':
+      return 'メール/パスワードでのログインが有効になっていません（Firebase コンソールの Authentication の設定）';
+    default:
+      return 'ログインできませんでした';
+  }
+}
+
 export function setupStaffLogin(onUserChange) {
   const view = document.getElementById('login-view');
   const email = h('input', { id: 'login-email', type: 'email', autocomplete: 'username', required: true });
@@ -18,10 +38,11 @@ export function setupStaffLogin(onUserChange) {
       e.preventDefault();
       error.textContent = '';
       try {
-        await signInWithEmailAndPassword(auth, email.value, password.value);
+        await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
         password.value = '';
-      } catch {
-        error.textContent = 'ログインできませんでした。メールアドレスとパスワードを確認してください';
+      } catch (err) {
+        // 原因を切り分けられるよう、エラーコードも出す
+        error.textContent = `${loginErrorText(err.code)}（${err.code ?? err.message}）`;
       }
     },
   },
