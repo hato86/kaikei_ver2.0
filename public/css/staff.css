@@ -144,6 +144,54 @@ input { font: inherit; }
 .chip button { margin-left: auto; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.85rem; }
 .chip-text { color: var(--sub); font-size: 0.85rem; }
 
+/* ---------- 管理 ---------- */
+
+.admin { display: grid; gap: 12px; max-width: 1100px; margin: 0 auto; padding: 12px; }
+@media (min-width: 900px) {
+  .admin { grid-template-columns: 1fr 1fr; align-items: start; }
+  .admin-error { grid-column: 1 / -1; }
+}
+.admin .hint { margin: 0 0 10px; color: var(--sub); font-size: 0.85rem; line-height: 1.6; }
+.sub-title { margin: 14px 0 6px; color: var(--sub); font-size: 0.85rem; }
+.stock-rows { display: grid; gap: 8px; }
+.stock-row { display: grid; grid-template-columns: 4.5em 1fr 6em auto auto; align-items: center; gap: 8px; padding: 8px; border-left: 6px solid var(--ok); background: #faf9f6; }
+.stock-row.low { border-left-color: var(--ng); }
+.stock-label { font-weight: 700; }
+.stock-value { font-size: 1.1rem; font-weight: 700; }
+.amount-input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; text-align: right; }
+.stock-row .btn-plain { padding: 8px 10px; white-space: nowrap; }
+@media (max-width: 560px) {
+  .stock-row { grid-template-columns: 1fr 1fr; }
+  .stock-row .amount-input { grid-column: 1 / -1; }
+}
+.logs { margin: 0; padding: 0; font-size: 0.9rem; list-style: none; }
+.logs li { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.log-time { margin-right: 0.6em; color: var(--sub); }
+.day-label { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.day-label select { padding: 6px; font: inherit; }
+.sales-summary { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0 0 10px; }
+.sales-summary dt { color: var(--sub); }
+.sales-summary dd { margin: 0; font-weight: 700; }
+.sales-revenue { font-size: 1.6rem; }
+.sales-table { width: 100%; margin-bottom: 12px; border-collapse: collapse; }
+.sales-table th, .sales-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.sales-table td:last-child, .sales-table th:last-child { text-align: right; }
+.verify-result { min-height: 1.2em; margin: 8px 0 0; font-weight: 700; }
+.verify-result.ok { color: var(--ok); }
+.verify-result.ng { color: var(--ng); }
+.ticket-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tk { display: grid; justify-items: start; gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.8rem; }
+.tk-n { font-size: 1.2rem; }
+.tk button { padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; font-size: 0.8rem; }
+.tk-cooking, .tk-ready { background: #f1f6ff; }
+.tk-disabled { background: #eee; color: var(--sub); }
+.tk-disabled .tk-n { background: #ccc; }
+.tk-orphan { border-color: var(--ng); background: #fff3f3; color: var(--ng); font-weight: 700; }
+.settings { display: grid; gap: 10px; }
+.settings label { display: grid; gap: 4px; color: var(--sub); font-size: 0.9rem; }
+.settings input { padding: 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font-size: 1rem; }
+.settings-msg { min-height: 1.2em; margin: 0; color: var(--ok); font-weight: 700; }
+
 /* ---------- 注文一覧 ---------- */
 
 dialog { width: min(96vw, 640px); max-height: 85vh; padding: 0; border: 0; border-radius: 10px; }

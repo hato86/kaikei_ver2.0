@@ -17,11 +17,12 @@ service cloud.firestore {
 
     // 公開用。お客さんページと呼出モニターが読む。
     // 注文の中身が漏れないよう、書けるキーと status の値を制限する。
+    // disabled = 紛失などで使用停止中の札（会計で割り当てない）
     match /tickets/{n} {
       allow read: if true;
       allow create, update: if isStaff()
         && request.resource.data.keys().hasOnly(['status', 'issuedAt', 'updatedAt'])
-        && request.resource.data.status in ['free', 'cooking', 'ready'];
+        && request.resource.data.status in ['free', 'cooking', 'ready', 'disabled'];
     }
 
     // 店員専用。取消は削除ではなく status の変更で行う。

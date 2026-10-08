@@ -112,6 +112,70 @@ export function boardColumns(tickets) {
   };
 }
 
+// 管理画面の数値入力。0〜9 の数字だけで、min〜max に収まれば数値、そうでなければ null。
+export function parseAmount(text, { min = 0, max = 1000000 } = {}) {
+  if (typeof text !== 'string' || !/^\d{1,7}$/.test(text.trim())) return null;
+  const v = Number(text.trim());
+  return v >= min && v <= max ? v : null;
+}
+
+// 注文の一覧から営業日の集計を数え直す（daily/{日付} の検算用）。
+// orders は会計した件数（取消を含む）、revenue と byProduct は取消を除いた分。
+export function recomputeDaily(orders) {
+  const r = { revenue: 0, orders: 0, cancelled: 0, byProduct: {} };
+  for (const o of orders) {
+    r.orders++;
+    if (o.status === 'cancelled') {
+      r.cancelled++;
+      continue;
+    }
+    r.revenue += o.total;
+    for (const it of o.items ?? []) r.byProduct[it.productId] = (r.byProduct[it.productId] ?? 0) + it.qty;
+  }
+  return r;
+}
+
+// 記録されている集計と数え直した集計の食い違いを返す（無い項目は 0 とみなす）。一致すれば空配列。
+export function compareDaily(stored, recomputed) {
+  const diffs = [];
+  for (const k of ['revenue', 'orders', 'cancelled']) {
+    if ((stored?.[k] ?? 0) !== recomputed[k]) diffs.push({ field: k, stored: stored?.[k] ?? 0, recomputed: recomputed[k] });
+  }
+  const ids = new Set([...Object.keys(stored?.byProduct ?? {}), ...Object.keys(recomputed.byProduct)]);
+  for (const id of ids) {
+    const a = stored?.byProduct?.[id] ?? 0;
+    const b = recomputed.byProduct[id] ?? 0;
+    if (a !== b) diffs.push({ field: `byProduct.${id}`, stored: a, recomputed: b });
+  }
+  return diffs;
+}
+
+// 管理画面の札の一覧。1〜count に、範囲外でも使用中の札を加えて番号順に返す。
+// state: free / disabled / cooking / ready / orphan（使用中なのに持ち主の注文が見当たらない＝解放してよい札）
+// tickets: [{ n, status, issuedAt(ミリ秒) }]、activeOrders: [{ id, ticket, createdAt(ミリ秒) }]
+export function ticketBoard(tickets, activeOrders, count) {
+  const byN = new Map(tickets.map((t) => [t.n, t]));
+  const inUse = (t) => t.status === 'cooking' || t.status === 'ready';
+  const nums = new Set([...Array.from({ length: count }, (_, i) => i + 1), ...tickets.filter(inUse).map((t) => t.n)]);
+  return [...nums].sort((a, b) => a - b).map((n) => {
+    const t = byN.get(n);
+    if (!t || !inUse(t)) return { n, state: t?.status ?? 'free' };
+    const owner = activeOrders.find((o) => o.ticket === n && o.createdAt === t.issuedAt);
+    return owner ? { n, state: t.status, orderId: owner.id } : { n, state: 'orphan', issuedAt: t.issuedAt };
+  });
+}
+
+// 管理画面の設定。文字列の入力を受け取り、{ ok, value } か { ok: false, error } を返す。
+export function validateSettings({ ticketCount, potato_g, nugget_pcs }) {
+  const count = parseAmount(ticketCount, { min: 1, max: 999 });
+  if (count == null) return { ok: false, error: '札の枚数は 1〜999 で入力してください' };
+  const lowStock = { potato_g: parseAmount(potato_g), nugget_pcs: parseAmount(nugget_pcs) };
+  if (lowStock.potato_g == null || lowStock.nugget_pcs == null) {
+    return { ok: false, error: '在庫の警告ラインは 0 以上の整数で入力してください' };
+  }
+  return { ok: true, value: { ticketCount: count, lowStock } };
+}
+
 // 在庫表示用。会計は止めないので、少ないかどうかの判定だけを返す。
 export function stockStatus(stock, thresholds) {
   const result = {};

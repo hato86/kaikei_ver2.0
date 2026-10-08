@@ -77,6 +77,8 @@ test('店員: 札は決まった形だけ書ける', async () => {
   const db = as(uids.staff);
   await assertSucceeds(setDoc(doc(db, 'tickets/2'), { status: 'cooking', issuedAt: 1, updatedAt: 1 }));
   await assertSucceeds(updateDoc(doc(db, 'tickets/1'), { status: 'free', updatedAt: 3 }));
+  await assertSucceeds(updateDoc(doc(db, 'tickets/1'), { status: 'disabled', updatedAt: 4 }));
+  await assertFails(updateDoc(doc(anon(), 'tickets/1'), { status: 'free', updatedAt: 5 }));
   // 注文の中身を混ぜる / 存在しない状態 / status なし はすべて拒否
   await assertFails(setDoc(doc(db, 'tickets/3'), { status: 'cooking', issuedAt: 1, updatedAt: 1, items: ['ポテト'] }));
   await assertFails(setDoc(doc(db, 'tickets/3'), { status: 'served', issuedAt: 1, updatedAt: 1 }));

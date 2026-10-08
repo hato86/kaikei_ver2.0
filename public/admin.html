@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理</title>
+  <link rel="stylesheet" href="css/staff.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/admin.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <h1>管理</h1>
+    <span id="env-badge" class="pill env" hidden>エミュレータ</span>
+    <div class="bar-tools" data-auth="in" hidden>
+      <span id="net" class="pill"></span>
+      <span class="spacer"></span>
+      <button id="logout" type="button" class="btn-ghost">ログアウト</button>
+    </div>
+  </header>
+
+  <main id="login-view" hidden></main>
+
+  <main class="admin" data-auth="in" hidden>
+    <p id="action-error" class="error admin-error" role="alert"></p>
+
+    <section class="card">
+      <h2>在庫</h2>
+      <p class="hint">補充＝届いた分を足す。棚卸し＝実物を数えた値で上書きする（ずれを直す）。</p>
+      <div id="stock-rows" class="stock-rows"></div>
+      <h3 class="sub-title">最近の記録</h3>
+      <ul id="stock-logs" class="logs"></ul>
+    </section>
+
+    <section class="card">
+      <h2>売上</h2>
+      <label class="day-label">営業日 <select id="day-select"></select></label>
+      <dl id="sales-summary" class="sales-summary"></dl>
+      <table class="sales-table">
+        <thead><tr><th>商品</th><th>販売数</th></tr></thead>
+        <tbody id="sales-products"></tbody>
+      </table>
+      <button id="verify-sales" type="button" class="btn-plain">注文から数え直して検算する</button>
+      <p id="verify-result" class="verify-result" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h2>番号札</h2>
+      <p class="hint">停止＝紛失した札を会計で使わないようにする。解放＝使用中のまま持ち主の注文が無い札を空きに戻す。</p>
+      <ul id="ticket-grid" class="ticket-grid"></ul>
+    </section>
+
+    <section class="card">
+      <h2>設定</h2>
+      <form id="settings-form" class="settings">
+        <label>札の枚数<input id="set-count" type="text" inputmode="numeric"></label>
+        <label>ポテトの警告ライン（g）<input id="set-potato" type="text" inputmode="numeric"></label>
+        <label>ナゲットの警告ライン（個）<input id="set-nugget" type="text" inputmode="numeric"></label>
+        <button type="submit" class="btn-primary">保存</button>
+        <p id="settings-msg" class="settings-msg" role="status"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

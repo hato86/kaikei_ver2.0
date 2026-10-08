@@ -7,6 +7,7 @@ import {
   buildOrderItems, orderTotal, orderUsage, checkPayment,
   allocateTicket, businessDay, stockStatus, cookingSummary, kitchenLine,
   parseTicketParam, callView, boardColumns,
+  parseAmount, recomputeDaily, compareDaily, ticketBoard, validateSettings,
 } from '../../public/js/logic.js';
 
 test('金額と消費量: ポテト2 + セット1', () => {
@@ -160,4 +161,66 @@ test('呼出モニター: 発行の古い順に2列へ分ける', () => {
   ];
   assert.deepEqual(boardColumns(tickets), { cooking: [50, 1], ready: [2, 3] });
   assert.deepEqual(boardColumns([]), { cooking: [], ready: [] });
+});
+
+test('管理画面の数値入力', () => {
+  assert.equal(parseAmount('500'), 500);
+  assert.equal(parseAmount(' 42 '), 42);
+  assert.equal(parseAmount('0'), 0);
+  for (const bad of ['-1', '1.5', '', 'abc', '10000000', '1e3', null]) assert.equal(parseAmount(bad), null, `${bad}`);
+  assert.equal(parseAmount('0', { min: 1 }), null);
+  assert.equal(parseAmount('1000', { max: 999 }), null);
+});
+
+test('売上の数え直し: 取消は件数だけ数え、売上と商品数から除く', () => {
+  const orders = [
+    { status: 'cooking', total: 1400, items: buildOrderItems({ potato: 2, set: 1 }) },
+    { status: 'cancelled', total: 2400, items: buildOrderItems({ nugget: 3, set: 2 }) },
+    { status: 'served', total: 400, items: buildOrderItems({ nugget: 1 }) },
+  ];
+  // 会計3件・取消1件、売上 1400 + 400 = 1800、商品 ポテト2・セット1・ナゲット1
+  assert.deepEqual(recomputeDaily(orders), {
+    revenue: 1800, orders: 3, cancelled: 1, byProduct: { potato: 2, set: 1, nugget: 1 },
+  });
+  assert.deepEqual(recomputeDaily([]), { revenue: 0, orders: 0, cancelled: 0, byProduct: {} });
+});
+
+test('売上の検算: 食い違いだけを返し、無い項目は 0 とみなす', () => {
+  const re = { revenue: 1800, orders: 3, cancelled: 1, byProduct: { potato: 2, set: 1, nugget: 1 } };
+  assert.deepEqual(compareDaily({ revenue: 1800, orders: 3, cancelled: 1, byProduct: { potato: 2, set: 1, nugget: 1, extra: 0 } }, re), []);
+  assert.deepEqual(compareDaily({ revenue: 1700, orders: 3, cancelled: 1, byProduct: { potato: 2, set: 2, nugget: 1 } }, re), [
+    { field: 'revenue', stored: 1700, recomputed: 1800 },
+    { field: 'byProduct.set', stored: 2, recomputed: 1 },
+  ]);
+  assert.deepEqual(compareDaily(undefined, recomputeDaily([])), []); // 記録が無い日 = 0件
+});
+
+test('札の一覧: 持ち主の注文が無い使用中の札は orphan、範囲外でも使用中なら出す', () => {
+  const tickets = [
+    { n: 1, status: 'cooking', issuedAt: 100 },
+    { n: 2, status: 'ready', issuedAt: 200 },
+    { n: 3, status: 'disabled', issuedAt: 50 },
+    { n: 4, status: 'cooking', issuedAt: 400 },
+    { n: 7, status: 'ready', issuedAt: 700 },
+  ];
+  const active = [
+    { id: 'a', ticket: 1, createdAt: 100 },
+    { id: 'b', ticket: 2, createdAt: 200 },
+    { id: 'c', ticket: 4, createdAt: 999 }, // 札4を持っているが発行時刻が違う＝別の注文
+  ];
+  assert.deepEqual(ticketBoard(tickets, active, 5), [
+    { n: 1, state: 'cooking', orderId: 'a' },
+    { n: 2, state: 'ready', orderId: 'b' },
+    { n: 3, state: 'disabled' },
+    { n: 4, state: 'orphan', issuedAt: 400 },
+    { n: 5, state: 'free' },
+    { n: 7, state: 'orphan', issuedAt: 700 },
+  ]);
+});
+
+test('設定の入力チェック', () => {
+  assert.deepEqual(validateSettings({ ticketCount: '50', potato_g: '1300', nugget_pcs: '50' }),
+    { ok: true, value: { ticketCount: 50, lowStock: { potato_g: 1300, nugget_pcs: 50 } } });
+  assert.match(validateSettings({ ticketCount: '0', potato_g: '1', nugget_pcs: '1' }).error, /札の枚数/);
+  assert.match(validateSettings({ ticketCount: '50', potato_g: '', nugget_pcs: '1' }).error, /警告ライン/);
 });

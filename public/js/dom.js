@@ -22,12 +22,14 @@ export function clockOf(ts) {
 }
 
 // ボタンを押している間は二重に押せないようにし、失敗したら errorEl に理由を出す。
-// 成功したときはボタンを戻さない（画面は Firestore の更新で描き直される）。
-export async function act(button, fn, errorEl) {
+// 成功したときは、既定ではボタンを戻さない（画面は Firestore の更新で描き直される）。
+// 描き直されないボタン（管理画面の固定のボタンなど）は reenable: true で戻す。
+export async function act(button, fn, errorEl, { reenable = false } = {}) {
   button.disabled = true;
   errorEl.textContent = '';
   try {
     await fn();
+    if (reenable) button.disabled = false;
   } catch (err) {
     errorEl.textContent = messageFor(err);
     button.disabled = false;
