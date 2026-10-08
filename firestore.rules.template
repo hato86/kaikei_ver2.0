@@ -6,12 +6,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAdmin() {
-      return request.auth != null && request.auth.uid == '__ADMIN_UID__';
-    }
-
+    // 店員共通アカウント1つだけを許可する
     function isStaff() {
-      return request.auth != null && (request.auth.uid == '__STAFF_UID__' || isAdmin());
+      return request.auth != null && request.auth.uid == '__STAFF_UID__';
     }
 
     function isStaffCollection(col) {
@@ -25,13 +22,12 @@ service cloud.firestore {
       allow create, update: if isStaff()
         && request.resource.data.keys().hasOnly(['status', 'issuedAt', 'updatedAt'])
         && request.resource.data.status in ['free', 'cooking', 'ready'];
-      allow delete: if isAdmin();
     }
 
-    // 店員専用。取消は削除ではなく status の変更で行うので、削除は管理者だけ。
+    // 店員専用。取消は削除ではなく status の変更で行う。
+    // 削除はアプリからは誰もできない（必要なら Firebase コンソールで行う。コンソールはルールの対象外）。
     match /{col}/{id} {
       allow read, create, update: if isStaff() && isStaffCollection(col);
-      allow delete: if isAdmin() && isStaffCollection(col);
     }
   }
 }

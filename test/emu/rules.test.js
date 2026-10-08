@@ -83,17 +83,11 @@ test('店員: 札は決まった形だけ書ける', async () => {
   await assertFails(setDoc(doc(db, 'tickets/3'), { issuedAt: 1, updatedAt: 1 }));
 });
 
-test('店員: 削除はできない', async () => {
-  const db = as(uids.staff);
-  await assertFails(deleteDoc(doc(db, 'orders/seed')));
-  await assertFails(deleteDoc(doc(db, 'tickets/1')));
-});
-
-test('管理者: 読み書きと削除ができる', async () => {
-  const db = as(uids.admin);
-  await assertSucceeds(setDoc(doc(db, 'orders/y'), { v: 1 }));
-  await assertSucceeds(deleteDoc(doc(db, 'orders/seed')));
-  await assertSucceeds(deleteDoc(doc(db, 'tickets/1')));
+test('削除はアプリからは誰もできない', async () => {
+  for (const db of [anon(), as('stranger'), as(uids.staff)]) {
+    for (const c of STAFF_COLLECTIONS) await assertFails(deleteDoc(doc(db, `${c}/seed`)));
+    await assertFails(deleteDoc(doc(db, 'tickets/1')));
+  }
 });
 
 test('ルールに無いコレクションは店員でも触れない', async () => {

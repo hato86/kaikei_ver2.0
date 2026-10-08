@@ -12,14 +12,11 @@ export function readStaffUids() {
 
 export function buildRules(uids = readStaffUids()) {
   // ルール文字列に埋め込むので、引用符などが混ざらないよう文字種を制限する
-  for (const key of ['staff', 'admin']) {
-    if (!/^[A-Za-z0-9_-]{1,128}$/.test(uids[key] ?? '')) {
-      throw new Error(`staff-uids.json の ${key} が不正です: ${uids[key]}`);
-    }
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uids.staff ?? '')) {
+    throw new Error(`staff-uids.json の staff が不正です: ${uids.staff}`);
   }
-  if (uids.staff === uids.admin) throw new Error('staff と admin に同じ UID は使えません');
   const template = readFileSync(new URL('firestore.rules.template', root), 'utf8');
-  return template.replaceAll('__STAFF_UID__', uids.staff).replaceAll('__ADMIN_UID__', uids.admin);
+  return template.replaceAll('__STAFF_UID__', uids.staff);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
