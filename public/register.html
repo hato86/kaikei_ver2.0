@@ -33,6 +33,7 @@
     <form id="login-form" class="card login">
       <h2>店員ログイン</h2>
       <p>この端末で最初の1回だけ必要です。</p>
+      <p id="emu-hint" class="emu-hint" hidden>ここは練習用（エミュレータ）の画面です。本番の店員アカウントではログインできません。練習用のアカウントは <code>tools/emu-dev.js</code> に書いてあります。</p>
       <label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label>
       <label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label>
       <button type="submit" class="btn-primary">ログイン</button>

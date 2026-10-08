@@ -21,6 +21,7 @@ const net = { browser: navigator.onLine, server: false };
 let unsubscribers = [];
 
 $('env-badge').hidden = !IS_EMULATOR;
+$('emu-hint').hidden = !IS_EMULATOR;
 
 // ---------- ログイン ----------
 
