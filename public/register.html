@@ -20,7 +20,7 @@
   <header class="bar">
     <h1>会計</h1>
     <span id="env-badge" class="pill env" hidden>エミュレータ</span>
-    <div id="bar-tools" class="bar-tools" hidden>
+    <div id="bar-tools" class="bar-tools" data-auth="in" hidden>
       <span id="net" class="pill"></span>
       <span id="stock" class="stock"></span>
       <span class="spacer"></span>
@@ -29,19 +29,9 @@
     </div>
   </header>
 
-  <main id="login-view" hidden>
-    <form id="login-form" class="card login">
-      <h2>店員ログイン</h2>
-      <p>この端末で最初の1回だけ必要です。</p>
-      <p id="emu-hint" class="emu-hint" hidden>ここは練習用（エミュレータ）の画面です。本番の店員アカウントではログインできません。練習用のアカウントは <code>tools/emu-dev.js</code> に書いてあります。</p>
-      <label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label>
-      <label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label>
-      <button type="submit" class="btn-primary">ログイン</button>
-      <p id="login-error" class="error" role="alert"></p>
-    </form>
-  </main>
+  <main id="login-view" hidden></main>
 
-  <main id="main-view" class="register" hidden>
+  <main id="main-view" class="register" data-auth="in" hidden>
     <section class="card area-products">
       <h2>商品</h2>
       <div id="products" class="products"></div>

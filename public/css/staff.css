@@ -113,6 +113,37 @@ input { font: inherit; }
 .tag-items { margin: 8px 0 16px; padding: 0; color: #333; list-style: none; }
 .tag .btn-primary { width: 100%; padding: 18px; background: #111; font-size: 1.3rem; }
 
+/* ---------- 調理・受け渡し ---------- */
+
+.summary { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: #fff; font-size: 1.15rem; font-weight: 700; }
+.sum-count { color: var(--accent); }
+.page { display: grid; gap: 16px; max-width: 1400px; margin: 0 auto; padding: 12px; }
+@media (min-width: 900px) {
+  .page { grid-template-columns: 1fr 300px; align-items: start; }
+}
+.section-title { margin: 0 0 8px; color: var(--sub); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.08em; }
+.empty { color: var(--sub); list-style: none; }
+/* 札の番号は、どの画面でも手渡す札と同じ黄色で出す */
+.ticket-badge { display: inline-block; min-width: 1.6em; padding: 0 0.25em; border-radius: 6px; background: var(--tag); font-weight: 900; text-align: center; }
+.cook-grid, .hand-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.cook-card, .hand-card { display: grid; align-content: start; gap: 10px; padding: 12px; border: 1px solid var(--line); border-left: 8px solid var(--line); border-radius: 8px; background: #fff; }
+.cook-card.late { border-left-color: var(--ng); }
+.cook-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cook-ticket { font-size: 2.4rem; line-height: 1.1; }
+.cook-time { color: var(--sub); font-size: 0.9rem; }
+.late .cook-time { color: var(--ng); font-weight: 700; }
+.cook-items { margin: 0; padding: 0; font-size: 1.15rem; line-height: 1.6; list-style: none; }
+.btn-wide { width: 100%; }
+.hand-card { border-left-color: var(--ok); }
+.hand-ticket { justify-self: start; font-size: 4rem; line-height: 1.05; }
+.btn-served { background: var(--ok); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+.chips-column { flex-direction: column; align-items: stretch; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.chip .ticket-badge { font-size: 1.4rem; }
+.chip button { margin-left: auto; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.85rem; }
+.chip-text { color: var(--sub); font-size: 0.85rem; }
+
 /* ---------- 注文一覧 ---------- */
 
 dialog { width: min(96vw, 640px); max-height: 85vh; padding: 0; border: 0; border-radius: 10px; }

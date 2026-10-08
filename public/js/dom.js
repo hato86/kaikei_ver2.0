@@ -21,6 +21,19 @@ export function clockOf(ts) {
   return ts ? ts.toDate().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '…';
 }
 
+// ボタンを押している間は二重に押せないようにし、失敗したら errorEl に理由を出す。
+// 成功したときはボタンを戻さない（画面は Firestore の更新で描き直される）。
+export async function act(button, fn, errorEl) {
+  button.disabled = true;
+  errorEl.textContent = '';
+  try {
+    await fn();
+  } catch (err) {
+    errorEl.textContent = messageFor(err);
+    button.disabled = false;
+  }
+}
+
 // Firestore のエラーを店員向けの文に直す
 export function messageFor(err) {
   if (err?.code === 'permission-denied') {
