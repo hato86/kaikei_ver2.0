@@ -55,12 +55,18 @@
   </main>
 
   <div id="ticket-overlay" class="ticket-overlay" role="dialog" aria-modal="true" aria-labelledby="ticket-number" hidden>
-    <div class="tag">
-      <p id="ticket-number" class="tag-number"></p>
-      <p class="tag-caption">番の札を渡してください</p>
-      <p id="ticket-change" class="tag-change"></p>
-      <ul id="ticket-items" class="tag-items"></ul>
-      <button id="ticket-done" type="button" class="btn-primary">札を渡した</button>
+    <div class="ticket-sheet">
+      <div class="tag">
+        <p id="ticket-number" class="tag-number"></p>
+        <p class="tag-caption">番の札を渡してください</p>
+        <p id="ticket-change" class="tag-change"></p>
+        <ul id="ticket-items" class="tag-items"></ul>
+        <button id="ticket-done" type="button" class="btn-primary">札を渡した</button>
+      </div>
+      <aside class="tag-qr">
+        <div id="ticket-qr" class="qr-box"></div>
+        <p class="qr-caption">お客さまへ：スマートフォンで読み取ると、できあがりをお知らせします</p>
+      </aside>
     </div>
   </div>
 

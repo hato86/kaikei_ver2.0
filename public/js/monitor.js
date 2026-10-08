@@ -5,6 +5,7 @@ import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase-core.js';
 import { boardColumns } from './logic.js';
 import { h } from './dom.js';
+import { callUrl, qrSvg } from './qr.js';
 
 const $ = (id) => document.getElementById(id);
 const NEW_MS = 15000; // お渡しできます になってから、この間は目立たせる
@@ -53,5 +54,8 @@ function render() {
   fitColumn($('col-cooking'));
   fitColumn($('col-ready'));
 }
+
+// 読み逃した人向けの共通 QR（番号は読み取ったあとで入力してもらう）
+$('monitor-qr').replaceChildren(qrSvg(callUrl(location.origin), 'お呼び出しページのQRコード'));
 
 setInterval(render, 1000); // 「新しい」表示を時間で外す

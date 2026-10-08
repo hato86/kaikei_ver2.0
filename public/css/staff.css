@@ -103,8 +103,13 @@ input { font: inherit; }
 
 /* ---------- 会計後の番号札：手渡す札そのものに見せる ---------- */
 
-.ticket-overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: var(--overlay); }
-.tag { position: relative; width: min(92vw, 520px); padding: 52px 24px 24px; border-radius: 18px; background: var(--tag); color: #111; text-align: center; box-shadow: inset 0 0 0 6px #111; }
+.ticket-overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: var(--overlay); }
+.ticket-sheet { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 20px; }
+/* お客さん用の QR。暗い背景の上でも読めるよう白い台紙に載せる（QR の周りの余白も白で確保） */
+.tag-qr { display: grid; justify-items: center; gap: 8px; width: min(80vw, 260px); padding: 14px; border-radius: 14px; background: #fff; }
+.qr-box svg { display: block; width: min(70vw, 230px); height: auto; }
+.qr-caption { margin: 0; color: var(--ink); font-size: 0.9rem; font-weight: 700; line-height: 1.5; text-align: center; }
+.tag { position: relative; width: min(calc(100vw - 32px), 520px); padding: 52px 24px 24px; border-radius: 18px; background: var(--tag); color: #111; text-align: center; box-shadow: inset 0 0 0 6px #111; }
 /* 札の紐穴。背景と同じ色で抜いて、穴が開いているように見せる */
 .tag::before { content: ""; position: absolute; top: 18px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--overlay); box-shadow: 0 0 0 4px #111; }
 .tag-number { margin: 0; font-size: min(40vh, 58vw); font-weight: 900; line-height: 1; letter-spacing: -0.04em; }

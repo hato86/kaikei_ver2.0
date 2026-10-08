@@ -8,6 +8,7 @@ import { checkout, cancelOrder, STATUS_LABEL } from './orders.js';
 import { h, yen, clockOf, messageFor } from './dom.js';
 import { setupStaffLogin, connectionPill } from './staff-login.js';
 import { watchActiveOrders } from './active-orders.js';
+import { callUrl, qrSvg } from './qr.js';
 
 const $ = (id) => document.getElementById(id);
 const QUICK_AMOUNTS = [500, 1000, 5000, 10000];
@@ -143,6 +144,8 @@ function showTicket(r) {
   $('ticket-number').textContent = r.ticket;
   $('ticket-change').textContent = `お釣り ${yen(r.change)}`;
   $('ticket-items').replaceChildren(...r.items.map((it) => h('li', {}, `${it.name} × ${it.qty}`)));
+  // お客さんがスマホで読み取る、この札専用のお呼び出しページ（練習用の画面では localhost の URL になる）
+  $('ticket-qr').replaceChildren(qrSvg(callUrl(location.origin, r.ticket), `${r.ticket}番のお呼び出しページのQRコード`));
   $('ticket-overlay').hidden = false;
   $('ticket-done').focus();
 }

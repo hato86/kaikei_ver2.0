@@ -84,4 +84,8 @@ body.monitor { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; 
   .col-ready .num.is-new { animation: none; }
 }
 .empty-col { color: #666; font-size: 3.4vh; }
-.monitor-foot { padding: 1vh 2vw; border-top: 1px solid #333; color: #999; font-size: 2.2vh; }
+.monitor-foot { display: flex; justify-content: space-between; align-items: center; gap: 2vw; padding: 1vh 2vw; border-top: 1px solid #333; color: #ccc; font-size: 2.4vh; line-height: 1.5; }
+.monitor-foot p { margin: 0; }
+/* QR は白い台紙の上に（周りの余白も白で確保） */
+.monitor-qr { flex: none; padding: 0.6vh; border-radius: 0.6vh; background: #fff; }
+.monitor-qr svg { display: block; width: 17vh; height: 17vh; }
