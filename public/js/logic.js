@@ -165,6 +165,28 @@ export function ticketBoard(tickets, activeOrders, count) {
   });
 }
 
+// 在庫の操作を確定する前に結果を見せるための計算。
+// mode: 'refill'（補充＝今の在庫に足す）/ 'count'（数え直し＝数えた値に合わせる）
+export function stockChange(current, mode, amount) {
+  const after = mode === 'refill' ? current + amount : amount;
+  return { before: current, after, delta: after - current };
+}
+
+// 番号札の一覧（ticketBoard の結果）を状態ごとに数える。使用中 = 調理中 + お渡し待ち
+export function ticketCounts(board) {
+  const c = { free: 0, inUse: 0, disabled: 0, orphan: 0 };
+  for (const t of board) {
+    if (t.state === 'cooking' || t.state === 'ready') c.inUse++;
+    else c[t.state] = (c[t.state] ?? 0) + 1;
+  }
+  return c;
+}
+
+// 売上の日付の選択肢。記録のある日に今日を加え、新しい順に並べる（今日はまだ記録が無くても選べる）
+export function salesDayOptions(recordedDays, today) {
+  return [...new Set([today, ...recordedDays])].sort((a, b) => b.localeCompare(a));
+}
+
 // 管理画面の設定。文字列の入力を受け取り、{ ok, value } か { ok: false, error } を返す。
 export function validateSettings({ ticketCount, potato_g, nugget_pcs }) {
   const count = parseAmount(ticketCount, { min: 1, max: 999 });

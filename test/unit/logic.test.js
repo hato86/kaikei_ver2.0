@@ -8,6 +8,7 @@ import {
   allocateTicket, businessDay, stockStatus, cookingSummary, kitchenLine,
   parseTicketParam, callView, boardColumns,
   parseAmount, recomputeDaily, compareDaily, ticketBoard, validateSettings,
+  stockChange, ticketCounts, salesDayOptions,
 } from '../../public/js/logic.js';
 
 test('金額と消費量: ポテト2 + セット1', () => {
@@ -223,4 +224,26 @@ test('設定の入力チェック', () => {
     { ok: true, value: { ticketCount: 50, lowStock: { potato_g: 1300, nugget_pcs: 50 } } });
   assert.match(validateSettings({ ticketCount: '0', potato_g: '1', nugget_pcs: '1' }).error, /札の枚数/);
   assert.match(validateSettings({ ticketCount: '50', potato_g: '', nugget_pcs: '1' }).error, /警告ライン/);
+});
+
+test('在庫の操作の結果: 補充は足し、数え直しは数えた値に合わせる', () => {
+  assert.deepEqual(stockChange(4650, 'refill', 500), { before: 4650, after: 5150, delta: 500 });
+  assert.deepEqual(stockChange(4650, 'count', 4800), { before: 4650, after: 4800, delta: 150 });
+  assert.deepEqual(stockChange(4650, 'count', 4500), { before: 4650, after: 4500, delta: -150 });
+  assert.deepEqual(stockChange(-50, 'count', 0), { before: -50, after: 0, delta: 50 }); // 売りすぎでマイナスになっていた場合
+});
+
+test('番号札の件数', () => {
+  const board = [
+    { n: 1, state: 'cooking' }, { n: 2, state: 'ready' }, { n: 3, state: 'disabled' },
+    { n: 4, state: 'orphan' }, { n: 5, state: 'free' }, { n: 6, state: 'free' },
+  ];
+  assert.deepEqual(ticketCounts(board), { free: 2, inUse: 2, disabled: 1, orphan: 1 });
+  assert.deepEqual(ticketCounts([]), { free: 0, inUse: 0, disabled: 0, orphan: 0 });
+});
+
+test('売上の日付の選択肢: 今日を必ず含め、重複なしで新しい順', () => {
+  assert.deepEqual(salesDayOptions(['2026-10-08', '2026-10-09'], '2026-10-09'), ['2026-10-09', '2026-10-08']);
+  assert.deepEqual(salesDayOptions(['2026-10-08'], '2026-10-31'), ['2026-10-31', '2026-10-08']);
+  assert.deepEqual(salesDayOptions([], '2026-10-31'), ['2026-10-31']);
 });

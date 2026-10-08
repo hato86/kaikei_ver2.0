@@ -32,42 +32,77 @@
   <main class="admin" data-auth="in" hidden>
     <p id="action-error" class="error admin-error" role="alert"></p>
 
-    <section class="card">
-      <h2>在庫</h2>
-      <p class="hint">補充＝届いた分を足す。棚卸し＝実物を数えた値で上書きする（ずれを直す）。</p>
-      <div id="stock-rows" class="stock-rows"></div>
-      <h3 class="sub-title">最近の記録</h3>
-      <ul id="stock-logs" class="logs"></ul>
-    </section>
-
-    <section class="card">
-      <h2>売上</h2>
-      <label class="day-label">営業日 <select id="day-select"></select></label>
-      <dl id="sales-summary" class="sales-summary"></dl>
-      <table class="sales-table">
-        <thead><tr><th>商品</th><th>販売数</th></tr></thead>
-        <tbody id="sales-products"></tbody>
-      </table>
-      <button id="verify-sales" type="button" class="btn-plain">注文から数え直して検算する</button>
+    <section class="card admin-sales">
+      <div class="card-head">
+        <h2>売上</h2>
+        <select id="day-select" class="day-select" aria-label="営業日"></select>
+      </div>
+      <p id="sales-revenue" class="sales-revenue"></p>
+      <ul id="sales-stats" class="sales-stats"></ul>
+      <ul id="sales-products" class="sales-products"></ul>
+      <button id="verify-sales" type="button" class="link-btn">注文から数え直して、合っているか確かめる</button>
       <p id="verify-result" class="verify-result" role="status"></p>
     </section>
 
-    <section class="card">
-      <h2>番号札</h2>
-      <p class="hint">停止＝紛失した札を会計で使わないようにする。解放＝使用中のまま持ち主の注文が無い札を空きに戻す。</p>
-      <ul id="ticket-grid" class="ticket-grid"></ul>
+    <section class="card admin-stock">
+      <h2>在庫</h2>
+      <div id="stock-items" class="stock-items"></div>
+      <details class="fold">
+        <summary>在庫の記録（最近10件）</summary>
+        <ul id="stock-logs" class="logs"></ul>
+      </details>
     </section>
 
-    <section class="card">
-      <h2>設定</h2>
+    <section class="card admin-tickets">
+      <div class="card-head">
+        <h2>番号札</h2>
+        <p id="ticket-summary" class="ticket-summary"></p>
+      </div>
+      <p class="hint">番号をタップすると、その札の状態と、できる操作が出ます。</p>
+      <ul id="ticket-grid" class="ticket-grid"></ul>
+      <ul class="ticket-legend">
+        <li><span class="tk-swatch tk-free"></span>空き</li>
+        <li><span class="tk-swatch tk-cooking"></span>使用中</li>
+        <li><span class="tk-swatch tk-disabled"></span>停止中</li>
+        <li><span class="tk-swatch tk-orphan"></span>持ち主なし</li>
+      </ul>
+    </section>
+
+    <details class="card fold admin-settings">
+      <summary>設定（めったに変えない）</summary>
       <form id="settings-form" class="settings">
         <label>札の枚数<input id="set-count" type="text" inputmode="numeric"></label>
-        <label>ポテトの警告ライン（g）<input id="set-potato" type="text" inputmode="numeric"></label>
-        <label>ナゲットの警告ライン（個）<input id="set-nugget" type="text" inputmode="numeric"></label>
-        <button type="submit" class="btn-primary">保存</button>
+        <label>ポテトが少ないと知らせる量（g）<input id="set-potato" type="text" inputmode="numeric"></label>
+        <label>ナゲットが少ないと知らせる量（個）<input id="set-nugget" type="text" inputmode="numeric"></label>
+        <button type="submit" class="btn-primary">保存する</button>
         <p id="settings-msg" class="settings-msg" role="status"></p>
       </form>
-    </section>
+    </details>
   </main>
+
+  <!-- 在庫の補充・数え直し。どちらかを選んでから開くので、質問の文と確定ボタンの文がそれぞれ違う -->
+  <dialog id="stock-dialog" class="sheet" aria-labelledby="stock-title">
+    <form id="stock-form">
+      <h2 id="stock-title"></h2>
+      <p id="stock-question" class="sheet-question"></p>
+      <label class="amount-field">
+        <input id="stock-amount" type="text" inputmode="numeric" autocomplete="off">
+        <span id="stock-unit"></span>
+      </label>
+      <p id="stock-preview" class="preview" aria-live="polite"></p>
+      <p id="stock-error" class="error" role="alert"></p>
+      <div class="sheet-actions">
+        <button id="stock-cancel" type="button" class="btn-plain">やめる</button>
+        <button id="stock-ok" type="submit" class="btn-primary" disabled>確定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="ticket-dialog" class="sheet" aria-labelledby="ticket-title">
+    <h2 id="ticket-title"></h2>
+    <p id="ticket-explain" class="sheet-question"></p>
+    <p id="ticket-error" class="error" role="alert"></p>
+    <div id="ticket-actions" class="sheet-actions"></div>
+  </dialog>
 </body>
 </html>
