@@ -36,7 +36,6 @@ body {
 .call-detail { margin: 0; color: var(--sub); line-height: 1.7; }
 .call-btn { padding: 16px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
 .call-note { margin: 0; color: var(--ok); font-size: 0.95rem; font-weight: 700; }
-.call-link { justify-self: center; padding: 8px; border: 0; background: none; color: var(--sub); font: inherit; text-decoration: underline; cursor: pointer; }
 .call-form { display: grid; gap: 10px; text-align: left; }
 .call-form label { font-weight: 700; }
 .call-form input { padding: 14px; border: 2px solid var(--ink); border-radius: 10px; font-size: 2rem; text-align: center; }

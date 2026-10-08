@@ -119,8 +119,6 @@ $('ask-number').addEventListener('submit', (e) => {
   watch(num);
 });
 
-$('change-number').addEventListener('click', () => askNumber());
-
 $('recheck').addEventListener('click', () => {
   saveSeen(n, null);
   watch(n);
