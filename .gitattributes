@@ -1,0 +1,2 @@
+# 同梱した外部ライブラリは配布物と同一に保つ（改行を変換しない。test/unit/qr.test.js がバイト一致を検査する）
+public/vendor/** -text
