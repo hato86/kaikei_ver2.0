@@ -220,6 +220,14 @@ export function boardFromTickets(tickets) {
     .map((t) => [String(t.n), { s: t.status, at: t.issuedAt }]));
 }
 
+// お客さんの呼出画面が更新を受け取り続ける期限（時刻、ミリ秒）。開きっぱなしで読み取りが増え続けないよう、
+// 番号をタップしていなければ始めてから10分、タップしていればタップしてから60分で止める。
+export const CALL_IDLE_MS = 10 * 60 * 1000;
+export const CALL_WATCH_MAX_MS = 60 * 60 * 1000;
+export function liveDeadline({ liveSince, watchSince }) {
+  return watchSince != null ? watchSince + CALL_WATCH_MAX_MS : liveSince + CALL_IDLE_MS;
+}
+
 // 2つのまとめ表が同じか（番号・状態・発行時刻がすべて一致するか）
 export function sameBoard(a, b) {
   const ka = Object.keys(a ?? {});

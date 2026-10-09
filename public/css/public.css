@@ -25,7 +25,12 @@ body {
 .call-main { display: grid; gap: 16px; max-width: 520px; margin: 0 auto; padding: 16px 16px 32px; }
 .board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
 .board-head h1 { margin: 0; font-size: 1.5rem; letter-spacing: 0.1em; }
-.board-updated { margin: 0; color: var(--sub); font-size: 0.85rem; }
+.board-updated { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; color: var(--sub); font-size: 0.85rem; }
+/* 更新を止めている間（開きっぱなし対策）。一覧は古いので薄くし、再開ボタンを目立たせる */
+.resume-btn { padding: 10px 16px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+body.is-paused .board-updated { color: var(--ink); font-size: 0.95rem; font-weight: 700; }
+body.is-paused .board-sec { opacity: 0.4; }
+.board-num:disabled { cursor: default; }
 
 .watch-panel { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #ddd; }
 .watch-panel p { margin: 0; line-height: 1.6; }

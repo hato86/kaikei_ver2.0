@@ -34,6 +34,13 @@ document.addEventListener('visibilitychange', () => {
   if (wantWakeLock && document.visibilityState === 'visible') keepScreenOn();
 });
 
+// 画面を消さない設定をやめる（お知らせが終わった・更新を止めたとき。電池の節約）
+export function releaseScreen() {
+  wantWakeLock = false;
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+}
+
 // 呼出の「ピンポン」。高→低の2音を times 回。鳴らせたら true。
 export function chime(times = 3) {
   if (!alertsEnabled()) return false;

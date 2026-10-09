@@ -9,7 +9,7 @@ import {
   parseTicketParam, callView, boardColumns,
   parseAmount, recomputeDaily, compareDaily, ticketBoard, validateSettings,
   stockChange, ticketCounts, salesDayOptions,
-  boardLists, boardFromTickets, watchState, sameBoard,
+  boardLists, boardFromTickets, watchState, sameBoard, liveDeadline,
 } from '../../public/js/logic.js';
 
 test('金額と消費量: ポテト2 + セット1', () => {
@@ -281,4 +281,10 @@ test('まとめ表の比較', () => {
   assert.equal(sameBoard(a, { ...a, 2: { s: 'cooking', at: 200 } }), false); // 状態が違う
   assert.equal(sameBoard(a, { ...a, 2: { s: 'ready', at: 999 } }), false); // 発行時刻が違う（別の人の札）
   assert.equal(sameBoard({}, undefined), true);
+});
+
+test('呼出画面の更新の期限: タップなしは10分、タップしたらタップから60分', () => {
+  assert.equal(liveDeadline({ liveSince: 1000, watchSince: null }), 1000 + 10 * 60 * 1000);
+  assert.equal(liveDeadline({ liveSince: 1000, watchSince: 5000 }), 5000 + 60 * 60 * 1000);
+  assert.equal(liveDeadline({ liveSince: 1000, watchSince: 0 }), 0 + 60 * 60 * 1000); // 0 も「タップした」扱い
 });
