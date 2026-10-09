@@ -76,7 +76,8 @@ export function cookingSummary(orders) {
 // 厨房に出す1行。単品は量だけ、セットは中身を書く。
 // 例: 「ポテト × 2（130g）」「セット × 2（ポテト90g＋ナゲット3個）」
 export function kitchenLine(item) {
-  const parts = Object.entries(item.usage ?? {}).filter(([k]) => STOCK_ITEMS[k]);
+  // 並びは STOCK_ITEMS の順にそろえる（Firestore から届いた map はキーの順番が保たれないため）
+  const parts = Object.keys(STOCK_ITEMS).filter((k) => item.usage?.[k] != null).map((k) => [k, item.usage[k]]);
   const detail = parts.length === 1
     ? `${parts[0][1]}${STOCK_ITEMS[parts[0][0]].unit}`
     : parts.map(([k, a]) => `${STOCK_ITEMS[k].label}${a}${STOCK_ITEMS[k].unit}`).join('＋');

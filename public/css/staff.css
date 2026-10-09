@@ -214,6 +214,11 @@ input { font: inherit; }
 .ticket-legend li { display: flex; align-items: center; gap: 6px; }
 .tk-swatch { width: 16px; height: 16px; border: 2px solid var(--line); border-radius: 4px; background: #fff; }
 
+/* 調理完了の確認：照合しやすいよう札の番号を大きく */
+.ready-ticket { margin: 4px 0 10px; }
+.ready-ticket .ticket-badge { padding: 0 0.3em; font-size: 4rem; line-height: 1.1; }
+#ready-dialog .cook-items { margin-bottom: 12px; }
+
 .board-check { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px; border: 2px solid var(--ng); border-radius: 10px; background: #fff3f3; color: var(--ng); font-weight: 700; }
 .board-check p { margin: 0; }
 

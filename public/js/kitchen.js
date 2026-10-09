@@ -48,12 +48,33 @@ function cookCard(o) {
       h('span', { class: 'ticket-badge cook-ticket' }, o.ticket),
       h('span', { class: 'cook-time' }, `${clockOf(o.createdAt)} 受付・${mins}分`)),
     h('ul', { class: 'cook-items' }, (o.items ?? []).map((it) => h('li', {}, kitchenLine(it)))),
-    h('button', {
-      type: 'button',
-      class: 'btn-primary btn-wide',
-      onclick: (e) => act(e.currentTarget, () => markReady(db, o.id), errorEl),
-    }, '調理完了'));
+    h('button', { type: 'button', class: 'btn-primary btn-wide', onclick: () => openReadyDialog(o) }, '調理完了'));
 }
+
+// ---------- 調理完了の確認（押し間違いで呼び出さないため） ----------
+
+let readyTarget = null;
+
+function openReadyDialog(o) {
+  readyTarget = o;
+  $('ready-number').textContent = o.ticket;
+  $('ready-items').replaceChildren(...(o.items ?? []).map((it) => h('li', {}, kitchenLine(it))));
+  $('ready-ok').textContent = `${o.ticket}番を呼び出す`;
+  $('ready-ok').disabled = false;
+  $('ready-error').textContent = '';
+  $('ready-dialog').showModal();
+  $('ready-cancel').focus(); // Enter を押しても呼び出さないよう「やめる」に焦点を置く
+}
+
+$('ready-cancel').addEventListener('click', () => $('ready-dialog').close());
+
+$('ready-ok').addEventListener('click', (e) => {
+  const o = readyTarget;
+  act(e.currentTarget, async () => {
+    await markReady(db, o.id);
+    $('ready-dialog').close();
+  }, $('ready-error'), { reenable: true });
+});
 
 function render() {
   const cooking = orders.filter((o) => o.status === 'cooking');

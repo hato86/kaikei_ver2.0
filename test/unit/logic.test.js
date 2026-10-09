@@ -288,3 +288,10 @@ test('呼出画面の更新の期限: タップなしは10分、タップした�
   assert.equal(liveDeadline({ liveSince: 1000, watchSince: 5000 }), 5000 + 60 * 60 * 1000);
   assert.equal(liveDeadline({ liveSince: 1000, watchSince: 0 }), 0 + 60 * 60 * 1000); // 0 も「タップした」扱い
 });
+
+test('厨房の1行: 中身の並び順がデータごとに違っても、同じ書き方になる', () => {
+  const fromDevice = { name: 'セット', qty: 1, usage: { potato_g: 90, nugget_pcs: 3 } };
+  const fromFirestore = { name: 'セット', qty: 1, usage: { nugget_pcs: 3, potato_g: 90 } }; // キーの順が逆
+  assert.equal(kitchenLine(fromDevice), 'セット × 1（ポテト90g＋ナゲット3個）');
+  assert.equal(kitchenLine(fromFirestore), 'セット × 1（ポテト90g＋ナゲット3個）');
+});

@@ -42,5 +42,19 @@
       <ul id="ready" class="chips"></ul>
     </aside>
   </main>
+
+  <!-- 調理完了の確認。押し間違いで、できていない番号を呼び出さないため。
+       確定ボタンは元の「調理完了」と違う位置に出し、開いたときは「やめる」に焦点を置く -->
+  <dialog id="ready-dialog" class="sheet" aria-labelledby="ready-title">
+    <h2 id="ready-title">調理完了にしますか？</h2>
+    <p class="ready-ticket"><span id="ready-number" class="ticket-badge"></span></p>
+    <ul id="ready-items" class="cook-items"></ul>
+    <p class="sheet-question">「お渡しできます」になり、お客さんのスマホと店頭モニターで呼び出されます。</p>
+    <p id="ready-error" class="error" role="alert"></p>
+    <div class="sheet-actions">
+      <button id="ready-cancel" type="button" class="btn-plain" autofocus>やめる</button>
+      <button id="ready-ok" type="button" class="btn-primary">呼び出す</button>
+    </div>
+  </dialog>
 </body>
 </html>
