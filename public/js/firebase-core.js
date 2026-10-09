@@ -3,8 +3,9 @@
 // 開発中に本番のデータへ書き込まないよう、安全側に倒している。
 
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig, APP_CHECK_SITE_KEY } from './firebase-config.js';
 
 const PRODUCTION_HOSTS = ['kaikei-2026.web.app', 'kaikei-2026.firebaseapp.com'];
 export const IS_EMULATOR = !PRODUCTION_HOSTS.includes(location.hostname);
@@ -13,6 +14,16 @@ export const EMU_HOST = ['', 'localhost'].includes(location.hostname) ? '127.0.0
 
 // エミュレータは demo- で始まるプロジェクトIDで動かす（本番サービスに誤って接続しない）
 export const app = initializeApp(IS_EMULATOR ? { ...firebaseConfig, projectId: 'demo-kaikei' } : firebaseConfig);
+
+// App Check は Firestore を使う前に初期化する（公式の手順）。合格証（トークン）は自動で更新する。
+// 練習用（エミュレータ）では使わない。reCAPTCHA のキーには本番のドメインしか登録しないため。
+if (!IS_EMULATOR && APP_CHECK_SITE_KEY) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+    isTokenAutoRefreshEnabled: true,
+  });
+}
+
 export const db = getFirestore(app);
 
 if (IS_EMULATOR) connectFirestoreEmulator(db, EMU_HOST, 8080);
