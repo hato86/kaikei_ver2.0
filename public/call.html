@@ -25,15 +25,17 @@
 
     <section id="watch-panel" class="watch-panel" aria-live="assertive"></section>
 
-    <section class="board-sec">
-      <h2 class="board-title-ready">お渡しできます</h2>
-      <ul id="ready-list" class="board-nums is-ready"></ul>
-    </section>
-
-    <section class="board-sec">
-      <h2 class="board-title-cooking">調理中</h2>
-      <ul id="cooking-list" class="board-nums is-cooking"></ul>
-    </section>
+    <!-- 店頭モニターと同じ並び（左＝調理中、右＝お渡しできます） -->
+    <div class="board-cols">
+      <section class="board-sec">
+        <h2 class="board-title-cooking">調理中</h2>
+        <ul id="cooking-list" class="board-nums is-cooking"></ul>
+      </section>
+      <section class="board-sec">
+        <h2 class="board-title-ready">お渡しできます</h2>
+        <ul id="ready-list" class="board-nums is-ready"></ul>
+      </section>
+    </div>
 
     <p class="call-foot">商品は番号札と引き換えにお渡しします。お知らせは、この画面を開いている間だけ届きます。</p>
   </main>
