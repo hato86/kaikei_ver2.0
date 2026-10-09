@@ -33,6 +33,31 @@ async function serve(o) {
   render();
 }
 
+// ---------- 提供済の確認（押し間違いで、まだ渡していない注文を消さないため） ----------
+
+let serveTarget = null;
+
+function openServeDialog(o) {
+  serveTarget = o;
+  $('serve-number').textContent = o.ticket;
+  $('serve-items').replaceChildren(...(o.items ?? []).map((it) => h('li', {}, `${it.name} × ${it.qty}`)));
+  $('serve-ok').textContent = `${o.ticket}番を提供済にする`;
+  $('serve-ok').disabled = false;
+  $('serve-error').textContent = '';
+  $('serve-dialog').showModal();
+  $('serve-cancel').focus(); // Enter を押しても確定しないよう「やめる」に焦点を置く
+}
+
+$('serve-cancel').addEventListener('click', () => $('serve-dialog').close());
+
+$('serve-ok').addEventListener('click', (e) => {
+  const o = serveTarget;
+  act(e.currentTarget, async () => {
+    await serve(o);
+    $('serve-dialog').close();
+  }, $('serve-error'), { reenable: true });
+});
+
 async function unserve(r) {
   await undoServed(db, r.id);
   recent = recent.filter((x) => x.id !== r.id);
@@ -53,7 +78,7 @@ function render() {
       h('button', {
         type: 'button',
         class: 'btn-primary btn-wide btn-served',
-        onclick: (e) => act(e.currentTarget, () => serve(o), errorEl),
+        onclick: () => openServeDialog(o),
       }, '提供済（札回収）')))));
 
   $('cooking').replaceChildren(...(cooking.length === 0

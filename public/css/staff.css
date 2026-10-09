@@ -137,7 +137,8 @@ input { font: inherit; }
 /* 札の番号は、どの画面でも手渡す札と同じ黄色で出す */
 .ticket-badge { display: inline-block; min-width: 1.6em; padding: 0 0.25em; border-radius: 6px; background: var(--tag); font-weight: 900; text-align: center; }
 .cook-grid, .hand-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-.cook-card, .hand-card { display: grid; align-content: start; gap: 10px; padding: 12px; border: 1px solid var(--line); border-left: 8px solid var(--line); border-radius: 8px; background: #fff; }
+/* 番号・中身・ボタンの3段。同じ段のカードは高さがそろうので、中身の行数が違ってもボタンは一番下でそろう */
+.cook-card, .hand-card { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; padding: 12px; border: 1px solid var(--line); border-left: 8px solid var(--line); border-radius: 8px; background: #fff; }
 .cook-card.late { border-left-color: var(--ng); }
 .cook-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .cook-ticket { font-size: 2.4rem; line-height: 1.1; }

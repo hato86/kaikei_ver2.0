@@ -43,5 +43,19 @@
       <ul id="recent" class="chips chips-column"></ul>
     </aside>
   </main>
+
+  <!-- 提供済の確認。押し間違いで、まだ渡していない注文を消さないため。
+       確定ボタンは元の「提供済」と違う位置に出し、開いたときは「やめる」に焦点を置く -->
+  <dialog id="serve-dialog" class="sheet" aria-labelledby="serve-title">
+    <h2 id="serve-title">提供済にしますか？</h2>
+    <p class="ready-ticket"><span id="serve-number" class="ticket-badge"></span></p>
+    <ul id="serve-items" class="cook-items"></ul>
+    <p class="sheet-question">お客さんから<strong>この番号の札を回収して</strong>、商品を渡しましたか？　札は空きに戻り、呼び出しの一覧からこの番号が消えます。</p>
+    <p id="serve-error" class="error" role="alert"></p>
+    <div class="sheet-actions">
+      <button id="serve-cancel" type="button" class="btn-plain" autofocus>やめる</button>
+      <button id="serve-ok" type="button" class="btn-primary btn-served">提供済にする</button>
+    </div>
+  </dialog>
 </body>
 </html>
