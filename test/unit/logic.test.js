@@ -9,7 +9,7 @@ import {
   parseTicketParam, callView, boardColumns,
   parseAmount, recomputeDaily, compareDaily, ticketBoard, validateSettings,
   stockChange, ticketCounts, salesDayOptions,
-  boardLists, boardFromTickets, watchState, sameBoard, liveDeadline,
+  boardLists, boardFromTickets, sameBoard, liveDeadline,
 } from '../../public/js/logic.js';
 
 test('金額と消費量: ポテト2 + セット1', () => {
@@ -265,14 +265,6 @@ test('札からまとめ表を作る: 使用中の札だけ', () => {
   assert.deepEqual(boardFromTickets(tickets), { 1: { s: 'cooking', at: 100 }, 2: { s: 'ready', at: 200 } });
 });
 
-test('タップした番号の状態: 一覧から消えたか、次の人の札になったら gone', () => {
-  const entries = { 12: { s: 'cooking', at: 100 }, 13: { s: 'ready', at: 110 } };
-  assert.equal(watchState(entries, { n: 12, at: 100 }), 'cooking');
-  assert.equal(watchState(entries, { n: 13, at: 110 }), 'ready');
-  assert.equal(watchState(entries, { n: 14, at: 120 }), 'gone'); // 受け渡し済みで一覧から消えた
-  assert.equal(watchState({ 12: { s: 'cooking', at: 999 } }, { n: 12, at: 100 }), 'gone'); // 同じ番号が次の人に
-});
-
 test('まとめ表の比較', () => {
   const a = { 1: { s: 'cooking', at: 100 }, 2: { s: 'ready', at: 200 } };
   assert.equal(sameBoard(a, { 2: { s: 'ready', at: 200 }, 1: { s: 'cooking', at: 100 } }), true); // 順番は関係ない
@@ -283,15 +275,13 @@ test('まとめ表の比較', () => {
   assert.equal(sameBoard({}, undefined), true);
 });
 
-test('呼出画面の更新の期限: タップなしは10分、タップしたらタップから60分', () => {
-  assert.equal(liveDeadline({ liveSince: 1000, watchSince: null }), 1000 + 10 * 60 * 1000);
-  assert.equal(liveDeadline({ liveSince: 1000, watchSince: 5000 }), 5000 + 60 * 60 * 1000);
-  assert.equal(liveDeadline({ liveSince: 1000, watchSince: 0 }), 0 + 60 * 60 * 1000); // 0 も「タップした」扱い
-});
-
 test('厨房の1行: 中身の並び順がデータごとに違っても、同じ書き方になる', () => {
   const fromDevice = { name: 'セット', qty: 1, usage: { potato_g: 90, nugget_pcs: 3 } };
   const fromFirestore = { name: 'セット', qty: 1, usage: { nugget_pcs: 3, potato_g: 90 } }; // キーの順が逆
   assert.equal(kitchenLine(fromDevice), 'セット × 1（ポテト90g＋ナゲット3個）');
   assert.equal(kitchenLine(fromFirestore), 'セット × 1（ポテト90g＋ナゲット3個）');
+});
+
+test('呼出画面の更新の期限: 始めてから10分', () => {
+  assert.equal(liveDeadline(1000), 1000 + 10 * 60 * 1000);
 });

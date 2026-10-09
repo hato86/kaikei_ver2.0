@@ -221,12 +221,11 @@ export function boardFromTickets(tickets) {
     .map((t) => [String(t.n), { s: t.status, at: t.issuedAt }]));
 }
 
-// お客さんの呼出画面が更新を受け取り続ける期限（時刻、ミリ秒）。開きっぱなしで読み取りが増え続けないよう、
-// 番号をタップしていなければ始めてから10分、タップしていればタップしてから60分で止める。
+// お客さんの呼出画面が更新を受け取り続ける期限（時刻、ミリ秒）。
+// 開きっぱなしで読み取りが増え続けないよう、始めてから10分で止める。
 export const CALL_IDLE_MS = 10 * 60 * 1000;
-export const CALL_WATCH_MAX_MS = 60 * 60 * 1000;
-export function liveDeadline({ liveSince, watchSince }) {
-  return watchSince != null ? watchSince + CALL_WATCH_MAX_MS : liveSince + CALL_IDLE_MS;
+export function liveDeadline(liveSince) {
+  return liveSince + CALL_IDLE_MS;
 }
 
 // 2つのまとめ表が同じか（番号・状態・発行時刻がすべて一致するか）
@@ -235,14 +234,6 @@ export function sameBoard(a, b) {
   const kb = Object.keys(b ?? {});
   if (ka.length !== kb.length) return false;
   return ka.every((n) => b[n] && a[n].s === b[n].s && a[n].at === b[n].at);
-}
-
-// お客さんがタップした番号の今の状態。watch: { n, at }（タップしたときの発行時刻）
-// 一覧から消えた、または発行時刻が変わった（＝次の人の札になった）ら 'gone'
-export function watchState(entries, watch) {
-  const e = entries?.[String(watch.n)];
-  if (!e || e.at !== watch.at) return 'gone';
-  return e.s;
 }
 
 // 在庫表示用。会計は止めないので、少ないかどうかの判定だけを返す。
