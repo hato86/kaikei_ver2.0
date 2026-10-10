@@ -9,7 +9,7 @@ import {
   parseTicketParam, callView, boardColumns,
   parseAmount, recomputeDaily, compareDaily, ticketBoard, validateSettings,
   stockChange, ticketCounts, salesDayOptions,
-  boardLists, boardFromTickets, sameBoard, liveDeadline,
+  boardLists, boardFromTickets, sameBoard, liveDeadline, ticketSearchOrder, predictNextTicket,
 } from '../../public/js/logic.js';
 
 test('金額と消費量: ポテト2 + セット1', () => {
@@ -284,4 +284,29 @@ test('厨房の1行: 中身の並び順がデータごとに違っても、同�
 
 test('呼出画面の更新の期限: 始めてから10分', () => {
   assert.equal(liveDeadline(1000), 1000 + 10 * 60 * 1000);
+});
+
+test('札を探す順番: 前回の次から1周（50の次は1）', () => {
+  assert.deepEqual(ticketSearchOrder(0, 5), [1, 2, 3, 4, 5]);
+  assert.deepEqual(ticketSearchOrder(3, 5), [4, 5, 1, 2, 3]);
+  assert.deepEqual(ticketSearchOrder(5, 5), [1, 2, 3, 4, 5]);
+  assert.deepEqual(ticketSearchOrder(9, 5), [1, 2, 3, 4, 5]); // 範囲外は1番から
+});
+
+test('次に渡す番号札: 会計と同じく、使用中・停止中を飛ばす', () => {
+  const status = { 36: 'cooking', 37: 'disabled', 38: 'free' };
+  const statusOf = (n) => status[n];
+  assert.equal(predictNextTicket(0, 50, () => undefined), 1); // 番号を1番に戻した直後
+  assert.equal(predictNextTicket(35, 50, statusOf), 38); // 36 調理中・37 停止中を飛ばす
+  assert.equal(predictNextTicket(50, 50, (n) => (n === 1 ? 'ready' : undefined)), 2); // 50 の次は 1、使用中なので 2
+  assert.equal(predictNextTicket(3, 3, () => 'cooking'), null); // 空きなし
+});
+
+test('次に渡す番号札の予告と、実際の割り当ては同じ番号になる', async () => {
+  const status = { 1: 'ready', 2: 'free', 4: 'disabled', 5: 'cooking' };
+  for (const last of [0, 1, 3, 4, 5, 9]) {
+    const predicted = predictNextTicket(last, 6, (n) => status[n]);
+    const allocated = await allocateTicket(last, 6, async (n) => status[n] == null || status[n] === 'free');
+    assert.equal(predicted, allocated, `last=${last}`);
+  }
 });

@@ -98,6 +98,10 @@ input { font: inherit; }
 .total-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; font-size: 1.1rem; }
 .total { font-size: 2rem; font-weight: 800; }
 
+/* 次に渡す番号札（先に札を用意できるように）。手渡す札と同じ黄色 */
+.next-ticket { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: var(--paper); font-weight: 700; }
+.next-ticket .ticket-badge { min-width: 2em; font-size: 2.4rem; line-height: 1.1; }
+.next-ticket.none .ticket-badge { background: var(--ng); color: #fff; font-size: 1.2rem; }
 .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .quick button { padding: 12px 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-weight: 700; }
 .paid-input { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 1.4rem; text-align: right; }

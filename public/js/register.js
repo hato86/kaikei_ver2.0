@@ -1,9 +1,9 @@
 // 会計画面。ログイン → 商品・お預かり → 会計（札番号を全画面表示）→ 注文一覧・取消。
 
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, collection, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { PRODUCTS, STOCK_ITEMS, DEFAULTS } from './menu.js';
-import { buildOrderItems, orderTotal, checkPayment, stockStatus } from './logic.js';
+import { buildOrderItems, orderTotal, checkPayment, stockStatus, predictNextTicket } from './logic.js';
 import { checkout, cancelOrder, STATUS_LABEL } from './orders.js';
 import { h, yen, clockOf, messageFor } from './dom.js';
 import { setupStaffLogin, connectionPill } from './staff-login.js';
@@ -17,6 +17,8 @@ const cart = Object.fromEntries(PRODUCTS.map((p) => [p.id, 0]));
 let settings = DEFAULTS;
 let stock = {};
 let activeOrders = [];
+let lastTicket = 0; // counters/ticket.last（最後に割り当てた番号）
+let ticketStatus = new Map(); // 札番号 → 状態（free / cooking / ready / disabled）
 let busy = false;
 let unsubscribers = [];
 // 会計できるのは、ブラウザがオンラインで、かつ Firestore サーバーから最新を受け取れているときだけ
@@ -41,6 +43,16 @@ function startListening() {
     const data = s.data() ?? {};
     settings = { ...DEFAULTS, ...data, lowStock: { ...DEFAULTS.lowStock, ...(data.lowStock ?? {}) } };
     renderStock();
+    renderNextTicket();
+  }, onError));
+  // 「次に渡す番号札」の予告用。番号の続きと札の状態が変わるたびに計算し直す
+  unsubscribers.push(onSnapshot(doc(db, 'counters', 'ticket'), (s) => {
+    lastTicket = s.data()?.last ?? 0;
+    renderNextTicket();
+  }, onError));
+  unsubscribers.push(onSnapshot(collection(db, 'tickets'), (qs) => {
+    ticketStatus = new Map(qs.docs.map((d) => [Number(d.id), d.data().status]));
+    renderNextTicket();
   }, onError));
   unsubscribers.push(onSnapshot(doc(db, 'stock', 'current'), { includeMetadataChanges: true }, (s) => {
     stock = s.data() ?? {};
@@ -48,6 +60,14 @@ function startListening() {
     net.setServer(!s.metadata.fromCache);
   }, onError));
   unsubscribers.push(watchActiveOrders(db, (orders) => { activeOrders = orders; renderOrders(); }, onError));
+}
+
+// 次の会計で割り当てられる札（会計と同じ順番・同じ条件で探す）。会計の瞬間に別の端末が札を動かしたら
+// 変わることがあるので、渡す札は会計後の画面に出る番号が正しい。
+function renderNextTicket() {
+  const n = predictNextTicket(lastTicket, settings.ticketCount, (k) => ticketStatus.get(k));
+  $('next-ticket').textContent = n ?? '空き札なし';
+  $('next-ticket-box').classList.toggle('none', n == null);
 }
 
 function renderStock() {

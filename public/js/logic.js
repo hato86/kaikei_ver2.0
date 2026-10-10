@@ -41,16 +41,30 @@ export function checkPayment(items, paid) {
   return { ok: true, change: paid - total };
 }
 
-// 札番号の循環割り当て。last の次から 1..count を1周探し、最初に isFree(n) が真の番号を返す。
-// 空きがなければ null。isFree は Promise を返してよい（トランザクション内の読み取りを想定）。
-// last が範囲外（初回の 0 や、札の枚数を減らした後）なら 1 番から探す。
-export async function allocateTicket(last, count, isFree) {
+// 札番号を探す順番。last の次から 1..count を1周する（N の次は 1）。
+// last が範囲外（初回の 0 や、札の枚数を減らした後）なら 1 番から。
+// 会計の割り当て（allocateTicket）と、会計画面の「次に渡す番号札」の表示（predictNextTicket）で同じ順番を使う。
+export function ticketSearchOrder(last, count) {
   const start = Number.isInteger(last) && last >= 1 && last <= count ? last : 0;
-  for (let i = 1; i <= count; i++) {
-    const n = ((start + i - 1) % count) + 1;
+  return Array.from({ length: count }, (_, i) => ((start + i) % count) + 1);
+}
+
+// 札番号の循環割り当て。探す順番で最初に isFree(n) が真の番号を返す。空きがなければ null。
+// isFree は Promise を返してよい（トランザクション内の読み取りを想定）。
+export async function allocateTicket(last, count, isFree) {
+  for (const n of ticketSearchOrder(last, count)) {
     if (await isFree(n)) return n;
   }
   return null;
+}
+
+// 会計画面の「次に渡す番号札」。statusOf(n) は札の状態（札のデータが無ければ undefined）。
+// 会計の割り当てと同じく、札が無いか 'free' なら空きとみなす（使用中・停止中は飛ばす）。空きがなければ null。
+export function predictNextTicket(last, count, statusOf) {
+  return ticketSearchOrder(last, count).find((n) => {
+    const s = statusOf(n);
+    return s == null || s === 'free';
+  }) ?? null;
 }
 
 // 営業日キー（日本時間の YYYY-MM-DD）。日本は夏時間がないので +9 時間で固定。
