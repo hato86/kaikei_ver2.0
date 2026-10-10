@@ -22,7 +22,7 @@ const TICKET_STATE = { free: '空き', cooking: '使用中（調理中）', read
 let settings = DEFAULTS;
 let stock = {};
 let tickets = [];
-let activeOrders = [];
+let activeOrders = null; // 注文を読み込むまでは null（札を「持ち主なし」と決めつけないため）
 let days = []; // daily/{日付} の記録
 let selectedDay = businessDay(new Date());
 let settingsDirty = false; // 設定を編集中なら、Firestore の更新で入力欄を上書きしない
@@ -38,6 +38,7 @@ setupStaffLogin((user) => {
 });
 
 function start() {
+  activeOrders = null;
   const onError = (err) => { errorEl.textContent = messageFor(err); };
   unsubscribers.push(onSnapshot(doc(db, 'config', 'app'), (s) => {
     const data = s.data() ?? {};
@@ -93,11 +94,11 @@ function renderSales() {
     h('span', { class: 'sp-name' }, c.name),
     h('span', { class: 'sp-bar' }, h('span', { style: `width:${(c.n / max) * 100}%` })),
     h('strong', { class: 'sp-count' }, `${c.n}`))));
-  $('verify-result').textContent = '';
 }
 
 $('day-select').addEventListener('change', (e) => {
   selectedDay = e.target.value;
+  $('verify-result').textContent = '';
   renderSales();
 });
 
@@ -108,7 +109,7 @@ $('verify-sales').addEventListener('click', (e) => {
     const recomputed = await recomputeFromOrders(db, day);
     const diffs = compareDaily(days.find((x) => x.day === day), recomputed);
     $('verify-result').textContent = diffs.length === 0
-      ? `合っています（${day}・注文 ${recomputed.orders}件を数え直しました）`
+      ? `合っています（${day}・注文 ${recomputed.orders}件を${new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}に数え直しました）`
       : `食い違いがあります：${diffs.map((x) => `${x.field} 記録 ${x.stored} / 数え直し ${x.recomputed}`).join('、')}`;
     $('verify-result').className = diffs.length === 0 ? 'verify-result ok' : 'verify-result ng';
   }, errorEl, { reenable: true });
@@ -140,6 +141,7 @@ const STOCK_MODE = {
 };
 
 let stockTarget = null; // { item, mode }
+let stockSaving = false; // 確定を送っている間
 
 const stockCards = Object.entries(STOCK_ITEMS).map(([item, info]) => {
   const amount = h('p', { class: 'stock-amount' });
@@ -160,7 +162,8 @@ function renderStock() {
     amount.textContent = fmt(st[item].value, info.unit);
     sub.textContent = `約${st[item].portions}食分${st[item].low ? '・残りわずか' : ''}`;
   }
-  if (stockTarget) updateStockPreview();
+  // 確定を送っている間は描き直さない（手元に先に反映された在庫で、確定ボタンが押せる状態に戻ってしまうため）
+  if (stockTarget && !stockSaving) updateStockPreview();
 }
 
 function openStock(item, mode) {
@@ -199,10 +202,11 @@ $('stock-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const { item, mode } = stockTarget;
   const v = parseAmount($('stock-amount').value);
+  stockSaving = true;
   act($('stock-ok'), async () => {
     await STOCK_MODE[mode].run(db, item, v);
     $('stock-dialog').close();
-  }, $('stock-error'), { reenable: true });
+  }, $('stock-error'), { reenable: true }).finally(() => { stockSaving = false; });
 });
 
 function renderLogs(logs) {
@@ -222,7 +226,7 @@ function renderLogs(logs) {
 let board = [];
 
 function renderTickets() {
-  const owners = activeOrders.map((o) => ({ id: o.id, ticket: o.ticket, createdAt: millisOf(o.createdAt) }));
+  const owners = activeOrders && activeOrders.map((o) => ({ id: o.id, ticket: o.ticket, createdAt: millisOf(o.createdAt) }));
   board = ticketBoard(tickets, owners, settings.ticketCount);
   const c = ticketCounts(board);
   $('ticket-summary').replaceChildren(

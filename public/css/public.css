@@ -40,6 +40,9 @@ body.call { background: #111; color: #eee; }
 /* 呼び出し中の番号は、手元の番号札と同じ黄色 */
 .is-ready .board-num { background: var(--tag); color: var(--ink); font-size: 2rem; }
 .board-empty { grid-column: 1 / -1; color: #777; }
+/* 通信が切れているときは、古い一覧だと分かるように薄くし、知らせを目立たせる */
+body.is-stale .board-updated { color: #ff8a80; font-weight: 700; }
+body.is-stale .board-cols { opacity: 0.5; }
 .call-foot { margin: 4px 0 0; color: #999; font-size: 0.8rem; line-height: 1.6; }
 
 /* ---------- トップページ（お客さま用の入口）と staff.html（スタッフ用の画面一覧） ---------- */

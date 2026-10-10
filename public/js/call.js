@@ -14,16 +14,19 @@ const $ = (id) => document.getElementById(id);
 
 let entries = {}; // まとめ表の中身 { "12": { s, at(ミリ秒) } }
 let loaded = false;
+let stale = false; // 通信が切れていて、表示が古いかもしれない
 let unsubscribe = null;
 
 // ---------- 接続 ----------
 
 function connect() {
   if (unsubscribe || document.visibilityState !== 'visible') return;
-  unsubscribe = onSnapshot(doc(db, 'board', 'current'), (s) => {
+  // 通信が切れてもエラーにはならず、手元に残っている古い一覧（fromCache）が届くので、それを見分ける
+  unsubscribe = onSnapshot(doc(db, 'board', 'current'), { includeMetadataChanges: true }, (s) => {
     const raw = s.exists() ? (s.data().tickets ?? {}) : {};
     entries = Object.fromEntries(Object.entries(raw).map(([n, v]) => [n, { s: v.s, at: v.at?.toMillis() ?? null }]));
     loaded = true;
+    stale = s.metadata.fromCache;
     render();
   }, () => {
     unsubscribe = null; // 表に戻ったときにつなぎ直せるように
@@ -45,7 +48,10 @@ document.addEventListener('visibilitychange', () => {
 
 function render() {
   const time = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  $('updated').textContent = loaded ? `リアルタイムで更新中（${time} 時点）` : '接続しています…';
+  $('updated').textContent = !loaded ? '接続しています…'
+    : stale ? '通信がつながっていません。表示が古い可能性があります（店頭のモニターでもご確認ください）'
+      : `リアルタイムで更新中（${time} 時点）`;
+  document.body.classList.toggle('is-stale', loaded && stale);
   const lists = boardLists(entries);
   const nums = (list) => (list.length
     ? list.map((n) => h('li', { class: 'board-num' }, n))

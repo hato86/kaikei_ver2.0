@@ -26,18 +26,23 @@ function productDelta(items, sign) {
 }
 
 // 戻り値: { ticket, orderId, total, change, items }。お預かり不足・空き札なしは例外。
-export async function checkout(db, cart, paid, { now = new Date(), ticketCount = DEFAULTS.ticketCount } = {}) {
+// orderId を渡すと、同じ orderId の会計は1回分しか記録しない（省略時は新しく作る）。
+export async function checkout(db, cart, paid, { now = new Date(), ticketCount = DEFAULTS.ticketCount, orderId } = {}) {
   const items = buildOrderItems(cart);
   const payment = checkPayment(items, paid);
   if (!payment.ok) throw new Error(payment.error);
   const total = orderTotal(items);
   const usage = orderUsage(items);
   const day = businessDay(now);
-  const orderRef = doc(collection(db, 'orders'));
+  const orderRef = orderId ? doc(db, 'orders', orderId) : doc(collection(db, 'orders'));
   const counterRef = doc(db, 'counters', 'ticket');
 
   const ticket = await runTransaction(db, async (tx) => {
-    // トランザクションは読み取りをすべて終えてから書き込む
+    // トランザクションは読み取りをすべて終えてから書き込む。
+    // 通信が切れてコミットの返事だけが届かなかったとき、SDK はこの関数をやり直す。1回目がサーバーで
+    // 成功していたら、売上・在庫を二重に数えず、札も別に割り当てず、そのときの札番号を返す。
+    const done = await tx.get(orderRef);
+    if (done.exists()) return done.data().ticket;
     const counter = await tx.get(counterRef);
     const n = await allocateTicket(counter.exists() ? counter.data().last : 0, ticketCount, async (k) => {
       const t = await tx.get(doc(db, 'tickets', String(k)));
@@ -74,6 +79,8 @@ async function moveOrder(db, orderId, from, to, fields) {
     const snap = await tx.get(orderRef);
     if (!snap.exists()) throw new Error('注文が見つかりません');
     const o = snap.data();
+    // もう to になっている（別の端末が先に押した、通信のやり直しで2回目が来た）なら何もしない
+    if (o.status === to) return;
     if (o.status !== from) {
       throw new Error(`札 ${o.ticket} 番は「${STATUS_LABEL[o.status] ?? o.status}」なので「${STATUS_LABEL[to]}」にできません`);
     }
@@ -104,6 +111,7 @@ export async function cancelOrder(db, orderId) {
     const snap = await tx.get(orderRef);
     if (!snap.exists()) throw new Error('注文が見つかりません');
     const o = snap.data();
+    if (o.status === 'cancelled') return; // 取消済み（二重に押した・通信のやり直し）。在庫と売上を二重に戻さない
     if (o.status !== 'cooking' && o.status !== 'ready') {
       throw new Error(`この注文は取消できません（${STATUS_LABEL[o.status] ?? o.status}）`);
     }

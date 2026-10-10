@@ -119,9 +119,22 @@ test('取消で札・在庫・売上が戻り、二重には戻らない', async
     revenue: 0, orders: 1, cancelled: 1, byProduct: { nugget: 0, set: 0 },
   });
 
-  await assert.rejects(cancelOrder(db, r.orderId), /取消できません（取消）/);
+  await cancelOrder(db, r.orderId); // 2回目は何もしない
   assert.deepEqual(await read('stock/current'), { potato_g: 1000, nugget_pcs: 100 });
   assert.equal((await read(`daily/${DAY}`)).cancelled, 1);
+});
+
+test('同じ会計が2回届いても（通信のやり直し）、売上・在庫・札は1回分だけ', async () => {
+  const r1 = await checkout(db, { potato: 1 }, 1000, { now: NOW, orderId: 'retry-1' });
+  const r2 = await checkout(db, { potato: 1 }, 1000, { now: NOW, orderId: 'retry-1' });
+  assert.equal(r1.ticket, 1);
+  assert.equal(r2.ticket, 1); // 2回目は1回目の札番号を返す
+  assert.deepEqual(await read('stock/current'), { potato_g: 870, nugget_pcs: 100 });
+  const daily = await read(`daily/${DAY}`);
+  assert.equal(daily.revenue, 400);
+  assert.equal(daily.orders, 1);
+  assert.equal((await read('counters/ticket')).last, 1);
+  assert.equal((await read('tickets/2'))?.status ?? 'free', 'free');
 });
 
 test('提供済の注文は取消できない', async () => {
@@ -182,12 +195,16 @@ test('戻す: お渡しできます → 調理中、提供済 → お渡しで�
   assert.equal((await read('tickets/1')).status, 'ready');
 });
 
-test('順番を飛ばす・二重に押す操作はエラーで、何も変わらない', async () => {
+test('順番を飛ばす操作はエラーで何も変わらず、二重に押しても1回分だけ', async () => {
   const r = await checkout(db, { potato: 1 }, 400, { now: NOW });
   await assert.rejects(markServed(db, r.orderId), /「調理中」なので「提供済」にできません/);
-  await assert.rejects(undoReady(db, r.orderId), /「調理中」なので「調理中」にできません/);
+  await undoReady(db, r.orderId); // もう調理中なので何もしない
+  assert.equal((await read(`orders/${r.orderId}`)).status, 'cooking');
   await markReady(db, r.orderId);
-  await assert.rejects(markReady(db, r.orderId), /「お渡しできます」なので「お渡しできます」にできません/);
+  const readyAt = (await read(`orders/${r.orderId}`)).readyAt;
+  await markReady(db, r.orderId); // 別の端末が同時に押した・通信のやり直し
+  assert.ok((await read(`orders/${r.orderId}`)).readyAt.isEqual(readyAt)); // 1回目のまま
+  assert.equal((await read('tickets/1')).status, 'ready');
   await cancelOrder(db, r.orderId);
   await assert.rejects(markServed(db, r.orderId), /「取消」なので/);
   assert.equal((await read(`orders/${r.orderId}`)).status, 'cancelled');

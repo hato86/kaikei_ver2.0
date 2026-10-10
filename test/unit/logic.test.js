@@ -52,6 +52,7 @@ test('お釣り', () => {
   assert.deepEqual(checkPayment(items, 1000), { ok: false, error: 'お預かりが 400 円足りません' });
   assert.deepEqual(checkPayment(items, NaN), { ok: false, error: 'お預かりが 1400 円足りません' });
   assert.deepEqual(checkPayment([], 1000), { ok: false, error: '商品が選択されていません' });
+  assert.deepEqual(checkPayment(items, 1500.5), { ok: false, error: 'お預かりは1円単位の整数で入力してください' });
 });
 
 // used に入っている番号を使用中として扱う isFree を作る。呼ばれた番号も記録する。
@@ -167,6 +168,9 @@ test('呼出モニター: 発行の古い順に2列へ分ける', () => {
 
 test('管理画面の数値入力', () => {
   assert.equal(parseAmount('500'), 500);
+  assert.equal(parseAmount('１２０'), 120); // 全角
+  assert.equal(parseAmount('　１２０　'), 120); // 全角の空白
+  assert.equal(parseAmount('1.5'), null);
   assert.equal(parseAmount(' 42 '), 42);
   assert.equal(parseAmount('0'), 0);
   for (const bad of ['-1', '1.5', '', 'abc', '10000000', '1e3', null]) assert.equal(parseAmount(bad), null, `${bad}`);
@@ -218,6 +222,8 @@ test('札の一覧: 持ち主の注文が無い使用中の札は orphan、範�
     { n: 5, state: 'free' },
     { n: 7, state: 'orphan', issuedAt: 700 },
   ]);
+  // 注文をまだ読み込んでいない（null）間は、使用中の札を「持ち主なし」にしない
+  assert.deepEqual(ticketBoard(tickets, null, 5).map((t) => t.state), ['cooking', 'ready', 'disabled', 'cooking', 'free', 'ready']);
 });
 
 test('設定の入力チェック', () => {

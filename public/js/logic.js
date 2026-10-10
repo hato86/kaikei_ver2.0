@@ -35,6 +35,7 @@ export function orderUsage(items) {
 export function checkPayment(items, paid) {
   if (items.length === 0) return { ok: false, error: '商品が選択されていません' };
   const total = orderTotal(items);
+  if (Number.isFinite(paid) && !Number.isInteger(paid)) return { ok: false, error: 'お預かりは1円単位の整数で入力してください' };
   if (!Number.isInteger(paid) || paid < total) {
     return { ok: false, error: `お預かりが ${total - (Number.isInteger(paid) ? paid : 0)} 円足りません` };
   }
@@ -128,9 +129,12 @@ export function boardColumns(tickets) {
 }
 
 // 管理画面の数値入力。0〜9 の数字だけで、min〜max に収まれば数値、そうでなければ null。
+// 全角の数字・空白（日本語入力のまま打った）も半角にそろえてから読む。
 export function parseAmount(text, { min = 0, max = 1000000 } = {}) {
-  if (typeof text !== 'string' || !/^\d{1,7}$/.test(text.trim())) return null;
-  const v = Number(text.trim());
+  if (typeof text !== 'string') return null;
+  const s = text.normalize('NFKC').trim();
+  if (!/^\d{1,7}$/.test(s)) return null;
+  const v = Number(s);
   return v >= min && v <= max ? v : null;
 }
 
@@ -168,6 +172,7 @@ export function compareDaily(stored, recomputed) {
 // 管理画面の札の一覧。1〜count に、範囲外でも使用中の札を加えて番号順に返す。
 // state: free / disabled / cooking / ready / orphan（使用中なのに持ち主の注文が見当たらない＝解放してよい札）
 // tickets: [{ n, status, issuedAt(ミリ秒) }]、activeOrders: [{ id, ticket, createdAt(ミリ秒) }]
+// activeOrders が null（注文をまだ読み込んでいない）なら、使用中の札を「持ち主なし」と決めつけない
 export function ticketBoard(tickets, activeOrders, count) {
   const byN = new Map(tickets.map((t) => [t.n, t]));
   const inUse = (t) => t.status === 'cooking' || t.status === 'ready';
@@ -175,6 +180,7 @@ export function ticketBoard(tickets, activeOrders, count) {
   return [...nums].sort((a, b) => a - b).map((n) => {
     const t = byN.get(n);
     if (!t || !inUse(t)) return { n, state: t?.status ?? 'free' };
+    if (activeOrders === null) return { n, state: t.status };
     const owner = activeOrders.find((o) => o.ticket === n && o.createdAt === t.issuedAt);
     return owner ? { n, state: t.status, orderId: owner.id } : { n, state: 'orphan', issuedAt: t.issuedAt };
   });

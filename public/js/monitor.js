@@ -87,13 +87,22 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
+let drawn = ''; // 最後に描いた番号と「新しい」印
 function render() {
   const now = Date.now();
+  const isNew = (n) => now - (readySince.get(n) ?? 0) < NEW_MS;
+  const key = `${columns.cooking.join(',')}|${columns.ready.map((n) => (isNew(n) ? `${n}*` : n)).join(',')}`;
+  if (key === drawn) { // 中身が同じなら作り直さない（画面の大きさが変わったときの合わせ直しだけ）
+    fillColumn($('col-cooking'));
+    fillColumn($('col-ready'));
+    return;
+  }
+  drawn = key;
   const nums = (list, isNew = () => false) => (list.length === 0
     ? [h('li', { class: 'empty-col' }, 'なし')]
     : list.map((n) => h('li', { class: isNew(n) ? 'num is-new' : 'num' }, n)));
   $('col-cooking').replaceChildren(...nums(columns.cooking));
-  $('col-ready').replaceChildren(...nums(columns.ready, (n) => now - (readySince.get(n) ?? 0) < NEW_MS));
+  $('col-ready').replaceChildren(...nums(columns.ready, isNew));
   fillColumn($('col-cooking'));
   fillColumn($('col-ready'));
 }
