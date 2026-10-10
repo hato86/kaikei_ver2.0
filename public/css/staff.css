@@ -242,6 +242,8 @@ input { font: inherit; }
 .amount-field { display: flex; align-items: baseline; gap: 8px; }
 .amount-field input { flex: 1; min-width: 0; padding: 12px; border: 2px solid var(--ink); border-radius: 10px; font-size: 2rem; text-align: right; }
 .amount-field span { font-size: 1.3rem; font-weight: 700; }
+/* 暗証番号は伏せ字で、真ん中にそろえる */
+.amount-field .pin-input { letter-spacing: 0.4em; text-align: center; -webkit-text-security: disc; }
 .preview { min-height: 1.4em; margin: 12px 0 0; font-size: 1.1rem; font-weight: 700; }
 .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 16px; }
 /* 補充と数え直しで小窓の色を変え、どちらを開いたか一目で分かるようにする */

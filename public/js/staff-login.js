@@ -4,6 +4,7 @@
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth, IS_EMULATOR } from './firebase.js';
 import { h } from './dom.js';
+import { STAFF_PAGES } from './staff-pages.js';
 
 function loginErrorText(code) {
   switch (code) {
@@ -24,14 +25,6 @@ function loginErrorText(code) {
       return 'ログインできませんでした';
   }
 }
-
-// 上部バーの画面切り替え。呼出モニター（TV 専用・ログイン不要）は入れない
-const STAFF_PAGES = [
-  ['register.html', '会計'],
-  ['kitchen.html', '調理'],
-  ['handover.html', '受け渡し'],
-  ['admin.html', '管理'],
-];
 
 // leaveGuard: 画面を離れる前に呼ばれる。確認文を返したら確認ダイアログを出し、キャンセルなら移動しない
 function staffNav(leaveGuard) {

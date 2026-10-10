@@ -235,11 +235,21 @@ export function boardFromTickets(tickets) {
     .map((t) => [String(t.n), { s: t.status, at: t.issuedAt }]));
 }
 
-// お客さんの呼出画面が更新を受け取り続ける期限（時刻、ミリ秒）。
-// 開きっぱなしで読み取りが増え続けないよう、始めてから10分で止める。
-export const CALL_IDLE_MS = 10 * 60 * 1000;
-export function liveDeadline(liveSince) {
-  return liveSince + CALL_IDLE_MS;
+// 呼出モニターの自動スクロールを1コマ進める。上で止まる → 下へ進む → 下で止まる → 上へ戻る、をくり返す。
+// st: 前のコマの状態 { phase: 'top' | 'down' | 'bottom' | 'up', pos(px), since(止まり始めた時刻) }（最初は undefined）
+// max: スクロールできる量(px)。1 以下なら入りきっているので一番上のまま。
+// speed: 下へ進む速さ(px/秒)。上へ戻るときは upFactor 倍で戻る。
+export function scrollStep(st, { max, now, dt, speed, pauseMs, upFactor = 4 }) {
+  if (!st || max <= 1) return { phase: 'top', pos: 0, since: now };
+  const pos = Math.min(st.pos, max); // 番号が減って下が縮んだとき
+  if (st.phase === 'top' || st.phase === 'bottom') {
+    if (now - st.since < pauseMs) return { ...st, pos };
+    return { phase: st.phase === 'top' ? 'down' : 'up', pos, since: now };
+  }
+  const next = pos + ((st.phase === 'down' ? speed : -speed * upFactor) * dt) / 1000;
+  if (next >= max) return { phase: 'bottom', pos: max, since: now };
+  if (next <= 0) return { phase: 'top', pos: 0, since: now };
+  return { ...st, pos: next };
 }
 
 // 2つのまとめ表が同じか（番号・状態・発行時刻がすべて一致するか）

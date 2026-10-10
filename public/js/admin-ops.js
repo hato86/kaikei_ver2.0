@@ -66,6 +66,12 @@ export async function releaseTicket(db, n, expectedIssuedAt) {
   });
 }
 
+// 番号を1番に戻す（次の会計は1番から、空いている札を順に探す）。
+// 使用中・停止中の札はこれまでどおり飛ばされるので、注文が残っていても番号は重ならない。
+export async function resetTicketCounter(db) {
+  await setDoc(doc(db, 'counters', 'ticket'), { last: 0 });
+}
+
 // お客さん用の一覧（まとめ表）を、札（tickets）から作り直す。表示がおかしいときの修復用。
 export async function rebuildBoard(db) {
   const qs = await getDocs(query(collection(db, 'tickets'), where('status', 'in', ['cooking', 'ready'])));

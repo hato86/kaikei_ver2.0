@@ -8,6 +8,7 @@ import { buildRules, readStaffUids } from '../../tools/rules.js';
 import { checkout, cancelOrder, markReady, markServed } from '../../public/js/orders.js';
 import {
   refillStock, countStock, setTicketDisabled, releaseTicket, saveSettings, recomputeFromOrders, rebuildBoard,
+  resetTicketCounter,
 } from '../../public/js/admin-ops.js';
 import { compareDaily } from '../../public/js/logic.js';
 import { readBoardAndTickets } from '../helpers/board.js';
@@ -85,6 +86,22 @@ test('使用停止した札は会計で飛ばされ、再開すると使われ�
   await seed({ 'counters/ticket': { last: 6 } });
   const r2 = await checkout(db, { potato: 1 }, 400, { now: NOW, ticketCount: 8 });
   assert.equal(r2.ticket, 7);
+});
+
+test('番号を1番に戻すと、次の会計は1番から空いている札を使う', async () => {
+  await seed({ 'counters/ticket': { last: 30 } });
+  const r1 = await checkout(db, { potato: 1 }, 400, { now: NOW, ticketCount: 50 });
+  assert.equal(r1.ticket, 31);
+
+  await resetTicketCounter(db);
+  assert.deepEqual(await read('counters/ticket'), { last: 0 });
+  const r2 = await checkout(db, { potato: 1 }, 400, { now: NOW, ticketCount: 50 });
+  assert.equal(r2.ticket, 1);
+
+  // 使用中の札（1番）が残ったまま戻しても、重ならずに次の空き（2番）を使う
+  await resetTicketCounter(db);
+  const r3 = await checkout(db, { potato: 1 }, 400, { now: NOW, ticketCount: 50 });
+  assert.equal(r3.ticket, 2);
 });
 
 test('使用中の札は停止できず、停止していない札は再開できない', async () => {

@@ -71,6 +71,8 @@
         <li><span class="tk-swatch tk-disabled"></span>停止中</li>
         <li><span class="tk-swatch tk-orphan"></span>持ち主なし</li>
       </ul>
+      <button id="reset-counter" type="button" class="link-btn">番号を1番に戻す（暗証番号が必要）</button>
+      <p id="reset-msg" class="settings-msg" role="status"></p>
     </section>
 
     <details class="card fold admin-settings">
@@ -99,6 +101,22 @@
       <div class="sheet-actions">
         <button id="stock-cancel" type="button" class="btn-plain">やめる</button>
         <button id="stock-ok" type="submit" class="btn-primary" disabled>確定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 番号を1番に戻す。うっかり押しても戻らないよう、暗証番号を入れたときだけ実行する -->
+  <dialog id="reset-dialog" class="sheet" aria-labelledby="reset-title">
+    <form id="reset-form">
+      <h2 id="reset-title">番号を1番に戻す</h2>
+      <p class="sheet-question">次の会計から、1番の札から順に渡します。使用中・停止中の札は飛ばします。<br>暗証番号を入れてください。</p>
+      <label class="amount-field">
+        <input id="reset-pin" class="pin-input" type="text" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="暗証番号">
+      </label>
+      <p id="reset-error" class="error" role="alert"></p>
+      <div class="sheet-actions">
+        <button id="reset-cancel" type="button" class="btn-plain">やめる</button>
+        <button id="reset-ok" type="submit" class="btn-primary" disabled>1番に戻す</button>
       </div>
     </form>
   </dialog>

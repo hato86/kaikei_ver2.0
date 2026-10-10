@@ -9,6 +9,7 @@ import {
 } from './logic.js';
 import {
   refillStock, countStock, setTicketDisabled, releaseTicket, saveSettings, recomputeFromOrders, rebuildBoard,
+  resetTicketCounter,
 } from './admin-ops.js';
 import { h, yen, clockOf, act, messageFor } from './dom.js';
 import { setupStaffLogin, connectionPill } from './staff-login.js';
@@ -280,6 +281,38 @@ const TICKET_ACTION = {
   cooking: { explain: 'お客さんが使っている札です。受け渡しが済むと自動で空きに戻ります。' },
   ready: { explain: 'お客さんが使っている札です。受け渡しが済むと自動で空きに戻ります。' },
 };
+
+// 番号を1番に戻す。暗証番号は「うっかり押した」を防ぐためのもの。ページのコードは誰でも見られるので
+// 秘密の守りにはならない（外の人がそもそも書き込めないのは、ログインとセキュリティルールのおかげ）。
+const RESET_PIN = '0806';
+
+$('reset-counter').addEventListener('click', () => {
+  $('reset-pin').value = '';
+  $('reset-error').textContent = '';
+  $('reset-ok').disabled = true;
+  $('reset-dialog').showModal();
+  $('reset-pin').focus();
+});
+$('reset-pin').addEventListener('input', () => {
+  $('reset-error').textContent = '';
+  $('reset-ok').disabled = $('reset-pin').value.trim().length !== RESET_PIN.length;
+});
+$('reset-cancel').addEventListener('click', () => $('reset-dialog').close());
+$('reset-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if ($('reset-pin').value.trim() !== RESET_PIN) {
+    $('reset-error').textContent = '暗証番号が違います';
+    $('reset-pin').value = '';
+    $('reset-ok').disabled = true;
+    $('reset-pin').focus();
+    return;
+  }
+  act($('reset-ok'), async () => {
+    await resetTicketCounter(db);
+    $('reset-dialog').close();
+    $('reset-msg').textContent = `番号を1番に戻しました（${new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}）`;
+  }, $('reset-error'), { reenable: true });
+});
 
 function openTicket(n) {
   const t = board.find((x) => x.n === n);

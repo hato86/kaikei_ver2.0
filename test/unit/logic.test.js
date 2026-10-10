@@ -9,7 +9,7 @@ import {
   parseTicketParam, callView, boardColumns,
   parseAmount, recomputeDaily, compareDaily, ticketBoard, validateSettings,
   stockChange, ticketCounts, salesDayOptions,
-  boardLists, boardFromTickets, sameBoard, liveDeadline, ticketSearchOrder, predictNextTicket,
+  boardLists, boardFromTickets, sameBoard, scrollStep, ticketSearchOrder, predictNextTicket,
 } from '../../public/js/logic.js';
 
 test('金額と消費量: ポテト2 + セット1', () => {
@@ -282,8 +282,31 @@ test('厨房の1行: 中身の並び順がデータごとに違っても、同�
   assert.equal(kitchenLine(fromFirestore), 'セット × 1（ポテト90g＋ナゲット3個）');
 });
 
-test('呼出画面の更新の期限: 始めてから10分', () => {
-  assert.equal(liveDeadline(1000), 1000 + 10 * 60 * 1000);
+test('モニターの自動スクロール: 上で止まる → 下へ → 下で止まる → 上へ戻る', () => {
+  const opt = { max: 100, speed: 50, pauseMs: 3000 }; // 下へ 50px/秒、上へ 200px/秒
+  let st = scrollStep(undefined, { ...opt, now: 0, dt: 0 });
+  assert.deepEqual(st, { phase: 'top', pos: 0, since: 0 });
+  st = scrollStep(st, { ...opt, now: 2999, dt: 16 });
+  assert.equal(st.phase, 'top'); // 3秒たつまでは止まったまま
+  st = scrollStep(st, { ...opt, now: 3000, dt: 16 });
+  assert.deepEqual(st, { phase: 'down', pos: 0, since: 3000 });
+  st = scrollStep(st, { ...opt, now: 4000, dt: 1000 });
+  assert.equal(st.pos, 50); // 1秒で 50px 下へ
+  st = scrollStep(st, { ...opt, now: 5000, dt: 1000 });
+  assert.deepEqual(st, { phase: 'bottom', pos: 100, since: 5000 }); // 一番下（ちょうど max）で止まる
+  st = scrollStep(st, { ...opt, now: 8000, dt: 16 });
+  assert.equal(st.phase, 'up');
+  st = scrollStep(st, { ...opt, now: 8250, dt: 250 });
+  assert.equal(st.pos, 50); // 戻りは4倍速
+  st = scrollStep(st, { ...opt, now: 8500, dt: 250 });
+  assert.deepEqual(st, { phase: 'top', pos: 0, since: 8500 });
+});
+
+test('モニターの自動スクロール: 入りきるようになったら一番上、下が縮んだら詰める', () => {
+  const opt = { speed: 50, pauseMs: 3000 };
+  assert.deepEqual(scrollStep({ phase: 'down', pos: 40, since: 0 }, { ...opt, max: 0, now: 10, dt: 16 }), { phase: 'top', pos: 0, since: 10 });
+  assert.deepEqual(scrollStep({ phase: 'down', pos: 80, since: 0 }, { ...opt, max: 50, now: 10, dt: 16 }), { phase: 'bottom', pos: 50, since: 10 });
+  assert.equal(scrollStep({ phase: 'bottom', pos: 80, since: 0 }, { ...opt, max: 50, now: 10, dt: 16 }).pos, 50);
 });
 
 test('札を探す順番: 前回の次から1周（50の次は1）', () => {
