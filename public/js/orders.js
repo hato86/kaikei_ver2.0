@@ -67,6 +67,27 @@ export async function checkout(db, cart, paid, { now = new Date(), ticketCount =
   return { ticket, orderId: orderRef.id, total, change: payment.change, items };
 }
 
+// 会計画面の「会計」ボタン。submit で会計し、reset でカートを空にしたことを知らせる。
+// エラーのあとで同じカートのまま押し直したときは、1回目と同じ注文IDで送る。1回目がサーバーでは
+// 成功していて返事だけが届かなかった場合も、checkout が同じIDの注文を見つけて二重に記録しない。
+// カートが変わった・空にした・会計が済んだ、のどれかで、次は新しいIDにする。
+// お預かりの額はIDの決め手にしない（押し直しの前に打ち直しても同じ会計として扱う）。
+export function checkoutSession(db, checkoutFn = checkout) {
+  let pending = null; // { key: カートの中身, orderId }
+  return {
+    async submit(cart, paid, opts = {}) {
+      const key = JSON.stringify(Object.entries(cart).filter(([, qty]) => qty > 0).sort());
+      if (pending?.key !== key) pending = { key, orderId: doc(collection(db, 'orders')).id };
+      const r = await checkoutFn(db, cart, paid, { ...opts, orderId: pending.orderId });
+      pending = null;
+      return r;
+    },
+    reset() {
+      pending = null;
+    },
+  };
+}
+
 // 注文の状態ごとの札の状態
 const TICKET_STATUS = { cooking: 'cooking', ready: 'ready', served: 'free' };
 

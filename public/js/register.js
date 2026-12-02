@@ -4,7 +4,7 @@ import { doc, collection, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { PRODUCTS, STOCK_ITEMS, DEFAULTS } from './menu.js';
 import { buildOrderItems, orderTotal, checkPayment, stockStatus, predictNextTicket } from './logic.js';
-import { checkout, cancelOrder, STATUS_LABEL } from './orders.js';
+import { checkoutSession, cancelOrder, STATUS_LABEL } from './orders.js';
 import { h, yen, clockOf, messageFor } from './dom.js';
 import { setupStaffLogin, connectionPill } from './staff-login.js';
 import { watchActiveOrders } from './active-orders.js';
@@ -21,6 +21,8 @@ let lastTicket = 0; // counters/ticket.last（最後に割り当てた番号）
 let ticketStatus = new Map(); // 札番号 → 状態（free / cooking / ready / disabled）
 let busy = false;
 let unsubscribers = [];
+// 会計ボタン。エラーのあとの押し直しでも、カートが同じなら二重に記録しない（orders.js）
+const session = checkoutSession(db);
 // 会計できるのは、ブラウザがオンラインで、かつ Firestore サーバーから最新を受け取れているときだけ
 const net = connectionPill($('net'), 'オフライン：会計できません（紙で受付）', () => renderPayment());
 
@@ -140,6 +142,7 @@ function renderPayment() {
 }
 
 function clearCart() {
+  session.reset();
   for (const k of Object.keys(cart)) cart[k] = 0;
   $('paid').value = '';
   $('checkout-error').textContent = '';
@@ -156,7 +159,7 @@ $('checkout').addEventListener('click', async () => {
   renderPayment();
   $('checkout-error').textContent = '';
   try {
-    showTicket(await checkout(db, { ...cart }, paidValue(), { ticketCount: settings.ticketCount }));
+    showTicket(await session.submit({ ...cart }, paidValue(), { ticketCount: settings.ticketCount }));
   } catch (err) {
     $('checkout-error').textContent = messageFor(err);
   } finally {

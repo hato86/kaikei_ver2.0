@@ -7,7 +7,7 @@ import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc, getDocs, setDoc, collection, Timestamp } from 'firebase/firestore';
 import { buildRules, readStaffUids } from '../../tools/rules.js';
 import {
-  checkout, cancelOrder, markReady, undoReady, markServed, undoServed,
+  checkout, checkoutSession, cancelOrder, markReady, undoReady, markServed, undoServed,
 } from '../../public/js/orders.js';
 import { readBoardAndTickets } from '../helpers/board.js';
 
@@ -135,6 +135,55 @@ test('同じ会計が2回届いても（通信のやり直し）、売上・在�
   assert.equal(daily.orders, 1);
   assert.equal((await read('counters/ticket')).last, 1);
   assert.equal((await read('tickets/2'))?.status ?? 'free', 'free');
+});
+
+// 会計画面の押し直し。1回目はサーバーで成功したのに返事が届かず、画面にはエラーが出た、という場面を作る。
+function lostReplyOnce() {
+  let calls = 0;
+  return async (...args) => {
+    const r = await checkout(...args);
+    calls += 1;
+    if (calls === 1) throw new Error('通信が切れました');
+    return r;
+  };
+}
+
+test('エラーのあとで同じカートのまま押し直しても、売上・在庫・札は1回分だけ', async () => {
+  const session = checkoutSession(db, lostReplyOnce());
+  await assert.rejects(session.submit({ potato: 1 }, 1000, { now: NOW }), /通信が切れました/);
+  const r = await session.submit({ potato: 1 }, 1000, { now: NOW });
+  assert.equal(r.ticket, 1); // 1回目に割り当てた札を返す
+  assert.equal(await countOrders(), 1);
+  assert.deepEqual(await read('stock/current'), { potato_g: 870, nugget_pcs: 100 });
+  const daily = await read(`daily/${DAY}`);
+  assert.equal(daily.revenue, 400);
+  assert.equal(daily.orders, 1);
+  assert.equal((await read('counters/ticket')).last, 1);
+});
+
+test('会計が済んだら、次の同じ内容の会計は別の注文になる', async () => {
+  const session = checkoutSession(db);
+  const r1 = await session.submit({ potato: 1 }, 400, { now: NOW });
+  const r2 = await session.submit({ potato: 1 }, 400, { now: NOW });
+  assert.deepEqual([r1.ticket, r2.ticket], [1, 2]);
+  assert.equal(await countOrders(), 2);
+});
+
+test('エラーのあとでカートを変えて押したら、別の注文になる', async () => {
+  const session = checkoutSession(db, lostReplyOnce());
+  await assert.rejects(session.submit({ potato: 1 }, 1000, { now: NOW }), /通信が切れました/);
+  const r = await session.submit({ nugget: 1 }, 1000, { now: NOW });
+  assert.equal(r.ticket, 2);
+  assert.equal(await countOrders(), 2);
+});
+
+test('エラーのあとでカートを空にしたら（reset）、次は別の注文になる', async () => {
+  const session = checkoutSession(db, lostReplyOnce());
+  await assert.rejects(session.submit({ potato: 1 }, 1000, { now: NOW }), /通信が切れました/);
+  session.reset();
+  const r = await session.submit({ potato: 1 }, 1000, { now: NOW });
+  assert.equal(r.ticket, 2);
+  assert.equal(await countOrders(), 2);
 });
 
 test('提供済の注文は取消できない', async () => {
