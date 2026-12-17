@@ -36,31 +36,18 @@
 
 ```mermaid
 flowchart LR
-  subgraph Staff["店の端末 (店員アカウントでログイン)"]
-    Reg["会計<br/>register.html"]
-    Kit["調理<br/>kitchen.html"]
-    Hand["受け渡し<br/>handover.html"]
-    Adm["管理<br/>admin.html"]
-  end
-
-  subgraph Public["誰でも見られる画面 (ログインなし)"]
-    Mon["呼び出しモニター<br/>monitor.html"]
-    Cust["お客さんのスマホ<br/>call.html"]
-  end
+  Staff["店の端末（店員ログイン）<br/>会計・調理・受け渡し・管理"]
 
   subgraph DB["Cloud Firestore"]
-    StaffCol["注文・在庫・売上<br/>orders / stock / daily / counters"]
-    Tickets["番号札の状態<br/>tickets/{n}"]
-    Board["呼び出しのまとめ表 (1件)<br/>board/current"]
+    Private["店員だけ読める<br/>注文・在庫・売上"]
+    Tickets["誰でも読める<br/>番号札（tickets）"]
+    Board["誰でも読める・1件だけ<br/>まとめ表（board/current）"]
   end
 
-  Reg -->|"まとめて書き換える"| StaffCol
-  Reg -->|"札を割り当てる"| Tickets
-  Reg -->|"一覧を更新"| Board
-  Kit & Hand -->|"調理完了・提供済"| StaffCol
-  Kit & Hand -->|"札と一覧を更新"| Tickets
-  Kit & Hand -->|"札と一覧を更新"| Board
-  Adm -->|"売上・在庫・札の管理"| StaffCol
+  Mon["呼び出しモニター<br/>monitor.html"]
+  Cust["お客さんのスマホ<br/>call.html"]
+
+  Staff -->|"書き込み・読み取り"| DB
   Tickets -->|"番号を受け取る"| Mon
   Board -->|"この1件だけ読む"| Cust
 ```
