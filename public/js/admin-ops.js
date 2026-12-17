@@ -36,7 +36,7 @@ export async function countStock(db, item, value) {
 }
 
 // 使用停止（紛失した札を会計で割り当てないようにする）。空いている札だけ止められる。
-// 再開すると空きに戻る。issuedAt は残す（前に持っていた人のお客さんページの判定に使うため）。
+// 再開すると空きに戻る。issuedAt は残す（注文との所有照合の履歴を壊さないため）。
 export async function setTicketDisabled(db, n, disabled) {
   const ref = doc(db, 'tickets', String(n));
   await runTransaction(db, async (tx) => {

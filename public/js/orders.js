@@ -3,7 +3,7 @@
 
 import { doc, collection, runTransaction, serverTimestamp, increment, deleteField } from 'firebase/firestore';
 import { STOCK_ITEMS, DEFAULTS } from './menu.js';
-import { buildOrderItems, orderTotal, orderUsage, checkPayment, allocateTicket, businessDay } from './logic.js';
+import { buildOrderItems, orderTotal, orderUsage, checkPayment, allocateTicket, businessDay, cartKey } from './logic.js';
 
 export const STATUS_LABEL = { cooking: '調理中', ready: 'お渡しできます', served: '提供済', cancelled: '取消' };
 
@@ -76,7 +76,7 @@ export function checkoutSession(db, checkoutFn = checkout) {
   let pending = null; // { key: カートの中身, orderId }
   return {
     async submit(cart, paid, opts = {}) {
-      const key = JSON.stringify(Object.entries(cart).filter(([, qty]) => qty > 0).sort());
+      const key = cartKey(cart);
       if (pending?.key !== key) pending = { key, orderId: doc(collection(db, 'orders')).id };
       const r = await checkoutFn(db, cart, paid, { ...opts, orderId: pending.orderId });
       pending = null;

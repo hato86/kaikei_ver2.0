@@ -1,4 +1,4 @@
-// 店員画面（会計・調理・受け渡し）共通のログインと接続表示。
+// 店員画面（会計・調理・受け渡し・管理）共通のログインと接続表示。
 // #login-view にログインフォームを描き、ログイン中だけ [data-auth="in"] の要素を表示する。
 
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';

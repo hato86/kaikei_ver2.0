@@ -6,7 +6,7 @@ import { PRODUCTS } from '../../public/js/menu.js';
 import {
   buildOrderItems, orderTotal, orderUsage, checkPayment,
   allocateTicket, businessDay, stockStatus, cookingSummary, kitchenLine,
-  parseTicketParam, callView, boardColumns,
+  cartKey, boardColumns,
   parseAmount, recomputeDaily, compareDaily, ticketBoard, validateSettings,
   stockChange, ticketCounts, salesDayOptions,
   boardLists, boardFromTickets, sameBoard, scrollStep, ticketSearchOrder, predictNextTicket,
@@ -125,33 +125,27 @@ test('厨房の1行: 単品は量、セットは中身', () => {
   assert.equal(kitchenLine(set), 'セット × 3（ポテト90g＋ナゲット3個）');
 });
 
-test('URL の札番号: 1〜999 の整数だけ受け付ける', () => {
-  assert.equal(parseTicketParam('23'), 23);
-  assert.equal(parseTicketParam('1'), 1);
-  assert.equal(parseTicketParam('999'), 999);
-  assert.equal(parseTicketParam('023'), 23);
-  for (const bad of ['0', '000', '-1', '1.5', 'abc', '', '1000', ' 2', null, undefined]) {
-    assert.equal(parseTicketParam(bad), null, `${bad}`);
-  }
+test('カート比較キー: 数量1以上の商品を抽出して並べる', () => {
+  assert.equal(cartKey({ potato: 2, set: 1 }), '[["potato",2],["set",1]]');
+  assert.equal(cartKey({ potato: 0, nugget: 3 }), '[["nugget",3]]');
 });
 
-test('お客さんページの表示: 最初に開いたとき', () => {
-  assert.deepEqual(callView(null, null), { view: 'idle', seen: null }); // 札のデータが無い
-  assert.deepEqual(callView({ status: 'free', issuedAt: 100 }, null), { view: 'idle', seen: null });
-  assert.deepEqual(callView({ status: 'cooking', issuedAt: 100 }, null), { view: 'cooking', seen: 100 });
-  assert.deepEqual(callView({ status: 'ready', issuedAt: 100 }, null), { view: 'ready', seen: 100 });
+test('カート比較キー: キーの順番や数量0の有無が違っても同じ中身なら一致する', () => {
+  assert.equal(
+    cartKey({ set: 1, potato: 2, nugget: 0 }),
+    cartKey({ potato: 2, set: 1 }),
+  );
 });
 
-test('お客さんページの表示: 同じ札を見続けている間', () => {
-  assert.deepEqual(callView({ status: 'cooking', issuedAt: 100 }, 100), { view: 'cooking', seen: 100 });
-  assert.deepEqual(callView({ status: 'ready', issuedAt: 100 }, 100), { view: 'ready', seen: 100 });
-  assert.deepEqual(callView({ status: 'free', issuedAt: 100 }, 100), { view: 'done', seen: 100 }); // 受け取り済み
+test('カート比較キー: 商品や数量が変われば別のキーになる', () => {
+  assert.notEqual(cartKey({ potato: 1 }), cartKey({ potato: 2 }));
+  assert.notEqual(cartKey({ potato: 1 }), cartKey({ nugget: 1 }));
 });
 
-test('お客さんページの表示: 札が次の人に渡ったら、前の人には「受け取り済み」', () => {
-  assert.deepEqual(callView({ status: 'cooking', issuedAt: 200 }, 100), { view: 'done', seen: 100 });
-  assert.deepEqual(callView({ status: 'ready', issuedAt: 200 }, 100), { view: 'done', seen: 100 });
-  assert.deepEqual(callView(null, 100), { view: 'done', seen: 100 }); // 札のデータが消された
+test('カート比較キー: 空カートと全商品0個は同じ空キーになる', () => {
+  assert.equal(cartKey({}), '[]');
+  assert.equal(cartKey({ potato: 0, nugget: 0, set: 0 }), '[]');
+  assert.equal(cartKey(null), '[]');
 });
 
 test('呼出モニター: 発行の古い順に2列へ分ける', () => {

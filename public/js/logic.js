@@ -99,24 +99,14 @@ export function kitchenLine(item) {
   return `${item.name} × ${item.qty}（${detail}）`;
 }
 
-// URL の ?n= を札番号に変換する。1〜999 の整数でなければ null。
-export function parseTicketParam(value) {
-  if (typeof value !== 'string' || !/^\d{1,3}$/.test(value)) return null;
-  const n = Number(value);
-  return n >= 1 ? n : null;
-}
-
-// お客さんページの表示を決める。
-// ticket: tickets/{n} の中身 { status, issuedAt(ミリ秒) }。ドキュメントが無ければ null。
-// seen: このページで最初に見た札の発行時刻（ミリ秒）。まだ見ていなければ null。
-// view: idle（使われていない）/ cooking / ready / done（受け取り済み、または札が次の人に渡った）
-export function callView(ticket, seen) {
-  const active = ticket != null && (ticket.status === 'cooking' || ticket.status === 'ready');
-  if (seen == null) {
-    return active ? { view: ticket.status, seen: ticket.issuedAt } : { view: 'idle', seen: null };
-  }
-  if (active && ticket.issuedAt === seen) return { view: ticket.status, seen };
-  return { view: 'done', seen };
+// カートの中身（数量1以上の商品と数量）を比較用の文字列にする。
+// キーの並び順や数量0のキーの有無に左右されず、同じ注文内容なら同じ文字列になる（押し直し時の二重会計防止用）。
+export function cartKey(cart) {
+  return JSON.stringify(
+    Object.entries(cart ?? {})
+      .filter(([, qty]) => qty > 0)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
 }
 
 // 呼出モニター用。[{ n, status, issuedAt(ミリ秒) }] を発行の古い順に2列へ分ける。

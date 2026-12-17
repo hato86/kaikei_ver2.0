@@ -61,7 +61,7 @@ test('お客さん用ページはログイン（firebase/auth）を読み込ま�
     assert.ok(!imports.has('firebase/auth') && !map['firebase/auth'], `${f}: auth を読み込んでいる`);
   }
   // 店員画面で auth が見つかること = 上の import のたどり方が機能していることの確認も兼ねる
-  for (const f of ['register.html', 'kitchen.html', 'handover.html']) {
+  for (const f of ['register.html', 'kitchen.html', 'handover.html', 'admin.html']) {
     assert.ok(pageInfo(f).imports.has('firebase/auth'), `${f}: auth が見つからない`);
   }
 });
